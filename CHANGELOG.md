@@ -8,9 +8,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ## [0.1.0] - 2026-12-25
 
 ### Adicionado
-- Versão inicial do pacote `pncp-fetcher` (`quantilica pncp`).
-- Suporte a `list`, `check`, `sync` e verificação de frescor via SDK `FetcherApp`.
-- Casca da CLI (`cli.py`), `convert` do plugin e testes de molde (`tests/test_kit.py`) vêm do kit do fetcher (`quantilica-core` 0.40.0).
-
-- Conversor Universal Hive Parquet Lake com `DatasetSpec` em `lake.py`, contrato de colunas tipado por dataset (`contratos/*.columns.toml`) e dataset de exemplo (`principal`) com documentação e testes de lake tipado.
-
+- Versão inicial do pacote `pncp-fetcher` (`quantilica pncp`), escopo R1: coleta incremental diária das contratações e dos contratos do PNCP pelos endpoints `/atualizacao` da API de consulta (`contratacoes/atualizacao`, uma consulta por modalidade de 1 a 15, e `contratos/atualizacao`).
+- Catálogo com uma janela por dia e por dataset, de 2023-01-01 até ontem (Brasília); o `list` mostra todas e o `sync` baixa só as dos últimos 7 dias fechados (`PNCP_JANELA_DIAS`). O dia aberto nunca é coletado.
+- Frescor por janela: conferida de novo nos 2 dias seguintes (`PNCP_REVISAR_DIAS`) para pegar atualização atrasada, no máximo uma vez a cada 20 h, e fechada depois disso; versão nova do bruto só quando o conteúdo muda.
+- Checkpoint por página em `<saída>/.coleta/`: uma janela interrompida recomeça da página em que parou, e a janela só é dada como completa quando os registros lidos fecham com o `totalRegistros` da API.
+- Comando `backfill` (`--desde`, `--ate`, `--max-minutos`) para a carga histórica de 2023 em diante, retomável e fora do `sync`.
+- Política de limite de taxa do host (`pncp.gov.br`): uma requisição por vez a cada 2 s (`PNCP_INTERVALO`) e, num `429` (corpo HTML, sem `Retry-After`), pausa do host por 60 s dobrando até 300 s; o disjuntor do core não é ligado.
+- Bruto fiel: JSONL com gzip, um registro por linha como a API o devolveu, determinístico (mesmo conteúdo, mesmos bytes), com o registro repetido entre páginas reduzido à versão mais nova.
+- Conversor do lake (com `inventory()`) para os datasets `contratacoes` (66 colunas) e `contratos` (70 colunas), tipados por contrato de colunas: valores em reais `decimal(20,4)`, instantes `timestamp`, datas `date`, códigos, CNPJ e CPF como texto; partição `ano`/`mes` do dia da janela.
+- Documentação por dataset (`docs/`), esquema de referência e testes sem rede (servidor falso com paginação, `429` em HTML com e sem `Retry-After`, `500`, `204`, retomada de checkpoint, registro atualizado, viradas de mês e de ano, lake tipado e o kit do fetcher).
+- **Limite conhecido:** cada registro aparece no lake uma vez por janela em que foi lido; a versão vigente é a de maior `data_hora_atualizacao_global` por `numero_controle_pncp`.
+- **Fora da R1:** itens e resultados de cada compra, atas, PCA e 2021–2022.

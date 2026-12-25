@@ -1,13 +1,14 @@
-"""Parquet tipado do lake: contrato de colunas, tipos, rodapé e falhas de cast."""
+"""Parquet tipado do lake: contrato de colunas, tipos, rodapé, valores e falhas."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -15,6 +16,8 @@ pytest.importorskip("quantilica.analytics.lake")
 
 import pyarrow as pa  # noqa: E402
 import pyarrow.parquet as pq  # noqa: E402
+from fake_pncp import contratacao  # noqa: E402
+from fake_pncp import contrato as contrato_fake
 from quantilica.analytics.lake import ConvertResult, check_dataset  # noqa: E402
 from quantilica.analytics.lake_nomes import (  # noqa: E402
     nome_conforma,
@@ -24,21 +27,19 @@ from quantilica.analytics.lake_nomes import (  # noqa: E402
 from quantilica.analytics.schema import DataContract  # noqa: E402
 from quantilica.core import docs  # noqa: E402
 
-from pncp_fetcher.lake import SOURCE_ID, SPECS, contrato, converter  # noqa: E402
+from pncp_fetcher.lake import DATASETS, SOURCE_ID, contrato, converter  # noqa: E402
 
-DATASETS = list(SPECS)
-
-# Tipo do contrato -> tipo Arrow que o conversor grava. Acrescente os que o contrato
-# da fonte passar a usar (int64, float64, timestamp...).
+# Tipo do contrato -> tipo Arrow que o conversor grava.
 ARROW = {
     "string": "string",
     "int32": "int32",
     "date": "date32[day]",
+    "timestamp": "timestamp[us]",
     "bool": "bool",
-    "decimal(18,2)": "decimal128(18, 2)",
+    "decimal(20,4)": "decimal128(20, 4)",
 }
 
-BrutoEscrito = Callable[..., Path]
+Escrever = Callable[..., Path]
 
 
 def _parquets(lake: Path, dataset_id: str) -> list[Path]:
@@ -46,15 +47,19 @@ def _parquets(lake: Path, dataset_id: str) -> list[Path]:
 
 
 def _converter(
-    tmp_path: Path, escrever: BrutoEscrito, csv: bytes
+    tmp_path: Path,
+    escrever: Escrever,
+    dataset: str,
+    registros: list[dict[str, Any]],
+    dia: str = "2026-12-23",
 ) -> tuple[ConvertResult, Path]:
     lake = tmp_path / "lake"
-    resultado = converter.convert(escrever(csv), lake, datasets=["principal"])
-    return resultado, lake
+    raiz = escrever(dataset, dia, registros)
+    return converter.convert(raiz, lake, datasets=[dataset]), lake
 
 
-def _linhas(lake: Path) -> list[dict[str, object]]:
-    [parquet] = _parquets(lake, "principal")
+def _linhas(lake: Path, dataset: str) -> list[dict[str, object]]:
+    [parquet] = _parquets(lake, dataset)
     return pq.read_table(parquet, partitioning=None).to_pylist()
 
 
@@ -74,8 +79,7 @@ def test_um_contrato_por_dataset() -> None:
 @pytest.mark.parametrize("dataset_id", DATASETS)
 def test_contrato_empacotado_e_achado_por_importlib_resources(dataset_id: str) -> None:
     raiz = resources.files("pncp_fetcher")
-    recurso = raiz / "contratos" / f"{dataset_id}.columns.toml"
-    assert recurso.is_file()
+    assert (raiz / "contratos" / f"{dataset_id}.columns.toml").is_file()
 
     c = contrato(dataset_id)
 
@@ -85,7 +89,6 @@ def test_contrato_empacotado_e_achado_por_importlib_resources(dataset_id: str) -
     assert c.conformado
     assert c.colunas_extras == "erro"
     assert contrato(dataset_id) is c  # em cache
-    assert SPECS[dataset_id].resolved_contract() is c
 
 
 def test_contrato_ausente_e_erro() -> None:
@@ -118,22 +121,53 @@ def test_contrato_sobrevive_a_ida_e_volta_pelo_toml(dataset_id: str) -> None:
     assert [f.name for f in de_novo.fields] == [f.name for f in c.fields]
 
 
+@pytest.mark.parametrize("dataset_id", DATASETS)
+def test_valores_em_reais_sao_decimais_com_quatro_casas(dataset_id: str) -> None:
+    valores = [f for f in contrato(dataset_id).fields if f.name.startswith("valor_")]
+
+    assert valores and all(
+        f.tipo == "decimal(20,4)" and f.unidade == "R$" for f in valores
+    )
+
+
+@pytest.mark.parametrize("dataset_id", DATASETS)
+def test_codigos_e_identificadores_sao_texto(dataset_id: str) -> None:
+    for f in contrato(dataset_id).fields:
+        if f.name.startswith("codigo_") or "cnpj" in f.name.split("_"):
+            assert f.tipo == "string", f.name
+
+
 # --- uma conversão por dataset --------------------------------------------------------
 
+REGISTROS: dict[str, Callable[[], list[dict[str, Any]]]] = {
+    "contratacoes": lambda: [contratacao(n) for n in range(1, 5)],
+    "contratos": lambda: [
+        contrato_fake(1),
+        contrato_fake(2),
+        contrato_fake(3, pessoa="PF"),
+    ],
+}
 
+
+@pytest.mark.parametrize("dataset_id", DATASETS)
 def test_dataset_sai_com_os_nomes_e_tipos_do_contrato(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+    tmp_path: Path, escrever_janela: Escrever, dataset_id: str
 ) -> None:
-    resultado, lake = _converter(tmp_path, escrever_bruto, csv_principal)
+    resultado, lake = _converter(
+        tmp_path, escrever_janela, dataset_id, REGISTROS[dataset_id]()
+    )
 
     assert (resultado.converted, resultado.skipped, resultado.errors) == (1, 0, [])
-    [parquet] = _parquets(lake, "principal")
-    assert parquet.parent.name == "ano=2026"  # partição do nome do arquivo bruto
+    [parquet] = _parquets(lake, dataset_id)
+    assert parquet.parent.relative_to(lake / SOURCE_ID / dataset_id).parts == (
+        "ano=2026",
+        "mes=12",
+    )  # partição do nome do arquivo bruto
     schema = pq.read_schema(parquet)
-    particoes = set(SPECS["principal"].partition_keys)
-    campos = [f for f in contrato("principal").fields if f.name not in particoes]
-    assert schema.names == [f.name for f in campos]  # ordem do contrato
-    for campo in campos:
+    assert schema.names == [
+        f.name for f in contrato(dataset_id).fields
+    ]  # ordem do contrato
+    for campo in contrato(dataset_id).fields:
         assert str(schema.field(campo.name).type) == ARROW[campo.tipo], campo.name
     for f in schema:
         assert not pa.types.is_large_string(f.type), f.name
@@ -142,58 +176,47 @@ def test_dataset_sai_com_os_nomes_e_tipos_do_contrato(
         esperado = tipos_logicos_esperados(f.name)
         if esperado is not None:
             assert tipo_logico_de_arrow(str(f.type)) in esperado, f.name
-    assert check_dataset(lake / SOURCE_ID / "principal") == []
+    assert check_dataset(lake / SOURCE_ID / dataset_id) == []
 
 
+@pytest.mark.parametrize("dataset_id", DATASETS)
 def test_rodape_registra_esquema_contrato_e_conversor(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+    tmp_path: Path, escrever_janela: Escrever, dataset_id: str
 ) -> None:
-    _, lake = _converter(tmp_path, escrever_bruto, csv_principal)
+    _, lake = _converter(tmp_path, escrever_janela, dataset_id, REGISTROS[dataset_id]())
 
-    [parquet] = _parquets(lake, "principal")
+    [parquet] = _parquets(lake, dataset_id)
     meta = {
         k.decode(): v.decode()
         for k, v in (pq.read_schema(parquet).metadata or {}).items()
     }
     assert meta["quantilica.schema_version"] == "2"
     assert meta["quantilica.contract.version"] == "2"
-    assert meta["quantilica.contract.id"] == "principal"
-    assert meta["quantilica.contract.sha256"] == contrato("principal").sha256()
+    assert meta["quantilica.contract.id"] == dataset_id
+    assert meta["quantilica.contract.sha256"] == contrato(dataset_id).sha256()
     assert meta["quantilica.source_id"] == SOURCE_ID
     assert "pncp-fetcher" in meta["quantilica.converter"]
     assert not json.loads(meta.get("quantilica.cast_nulls", "{}"))
     descritor = json.loads(
-        (lake / SOURCE_ID / "principal" / "_dataset.json").read_text()
+        (lake / SOURCE_ID / dataset_id / "_dataset.json").read_text()
     )
     assert descritor["schema_version"] == 2
-    assert descritor["contract_version"] == 2
-    assert descritor["dataset_id"] == "principal"
+    assert descritor["dataset_id"] == dataset_id
+    assert descritor["partition_keys"] == ["ano", "mes"]
 
 
-def test_cabecalho_com_outra_caixa_e_sem_acento_ainda_casa(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
-) -> None:
-    cabecalho, resto = csv_principal.decode("utf-8").split("\n", 1)
-    outro = (cabecalho.upper() + "\n" + resto).encode("utf-8")
-
-    resultado, lake = _converter(tmp_path, escrever_bruto, outro)
-
-    assert resultado.errors == []
-    [parquet] = _parquets(lake, "principal")
-    assert pq.read_schema(parquet).names == [
-        f.name for f in contrato("principal").fields
-    ]
-
-
+@pytest.mark.parametrize("dataset_id", DATASETS)
 def test_esquema_de_referencia_da_documentacao_e_o_que_a_conversao_grava(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+    tmp_path: Path, escrever_janela: Escrever, dataset_id: str
 ) -> None:
-    """``docs/datasets/principal.schema.json`` acompanha o contrato e o Parquet."""
-    _, lake = _converter(tmp_path, escrever_bruto, csv_principal)
-    pagina = Path(__file__).parents[1] / "docs" / "datasets" / "principal.schema.json"
+    """``docs/datasets/<id>.schema.json`` acompanha o contrato e o Parquet."""
+    _, lake = _converter(tmp_path, escrever_janela, dataset_id, REGISTROS[dataset_id]())
+    pagina = (
+        Path(__file__).parents[1] / "docs" / "datasets" / f"{dataset_id}.schema.json"
+    )
 
     gravado = json.loads(pagina.read_text(encoding="utf-8"))
-    real = docs.schema_from_lake(lake, SOURCE_ID, "principal")
+    real = docs.schema_from_lake(lake, SOURCE_ID, dataset_id)
 
     assert gravado["particoes"] == real["particoes"]
     assert [(c["nome"], c["tipos"]) for c in gravado["colunas"]] == [
@@ -204,61 +227,139 @@ def test_esquema_de_referencia_da_documentacao_e_o_que_a_conversao_grava(
 # --- valores --------------------------------------------------------------------------
 
 
-def test_tipos_e_valores(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+def test_contratacoes_tipos_e_valores(
+    tmp_path: Path, escrever_janela: Escrever
 ) -> None:
-    _, lake = _converter(tmp_path, escrever_bruto, csv_principal)
+    _, lake = _converter(
+        tmp_path,
+        escrever_janela,
+        "contratacoes",
+        [
+            contratacao(1, valor=74748.13),
+            contratacao(2, valor=0.1, situacao=2),
+            contratacao(3, valor=30000.0),
+        ],
+    )
 
-    primeira, segunda, terceira = _linhas(lake)
+    um, dois, tres = _linhas(lake, "contratacoes")
 
-    # Código com zeros à esquerda continua texto.
-    assert primeira["codigo_item"] == "00123"
-    assert primeira["data_registro"] == date(2026, 1, 31)
-    assert primeira["valor_item"] == Decimal("1234.56")
-    assert primeira["quantidade_item"] == 10
-    assert (primeira["e_ativo"], segunda["e_ativo"]) == (True, False)
-    assert segunda["quantidade_item"] == 0
-    assert terceira["valor_item"] is None  # vazio na fonte vira nulo
+    assert um["numero_controle_pncp"] == "05550055000199-1-000001/2026"
+    assert um["cnpj_orgao"] == "05550055000199"
+    assert um["codigo_unidade"] == "000194"  # zeros à esquerda preservados
+    assert um["codigo_municipio_ibge"] == "4304606" and um["sigla_uf"] == "RS"
+    assert um["codigo_modalidade"] == "6" and um["codigo_situacao_compra"] == "1"
+    assert um["valor_total_estimado"] == Decimal("74748.13")  # 74748.1300 na escala
+    assert dois["valor_total_estimado"] == Decimal("0.10")
+    assert tres["valor_total_estimado"] == Decimal("30000.00")
+    assert um["data_hora_atualizacao_global"] == datetime(2026, 12, 23, 8, 0, 1)
+    assert um["ano_compra"] == 2026 and um["sequencial_compra"] == 1
+    assert um["e_registro_de_precos"] is True and dois["e_registro_de_precos"] is False
+    assert um["valor_total_homologado"] is None  # nulo da fonte
+    assert um["e_emenda_parlamentar"] is None
+    assert um["cnpj_orgao_subrogado"] is None  # objeto nulo: colunas nulas
+    # a lista aninhada vira texto JSON; vazia é "[]"
+    assert json.loads(str(um["fontes_orcamentarias"]))[0]["nome"] == "Federal"
+    assert dois["fontes_orcamentarias"] == "[]"
+    assert um["data_hora_encerramento_proposta"] == datetime(2027, 1, 6, 13, 1)
+    assert tres["data_hora_encerramento_proposta"] is None  # 3 % 3 == 0
+
+
+def test_contratos_tipos_e_valores(tmp_path: Path, escrever_janela: Escrever) -> None:
+    _, lake = _converter(
+        tmp_path,
+        escrever_janela,
+        "contratos",
+        [contrato_fake(1), contrato_fake(2, pessoa="PF")],
+    )
+
+    pj, pf = _linhas(lake, "contratos")
+
+    assert pj["numero_controle_pncp"] == "07854402000100-2-000001/2025"
+    assert pj["numero_identificacao_fornecedor"] == "00331788007555"
+    assert (
+        pf["numero_identificacao_fornecedor"] == "09367651591"
+    )  # CPF com zero à esquerda
+    assert pf["tipo_pessoa_fornecedor"] == "PF"
+    assert pj["valor_global"] == Decimal("3180998.00")
+    assert pj["data_assinatura"] == date(2025, 12, 23)
+    assert pj["data_vigencia_fim"] == date(2027, 8, 23)
+    assert pj["numero_retificacao"] == 0 and pj["quantidade_parcelas"] == 1
+    assert pj["e_receita"] is False and pj["e_fruto_de_adesao"] is None
+    assert pj["codigo_tipo_contrato"] == "1"
+    assert pj["codigo_categoria_processo"] == "2"
+    assert pj["valor_acumulado"] is None
+    assert pj["codigo_tipo_parte_envolvida"] is None  # só 4 em 500 trazem
 
 
 # --- falhas ---------------------------------------------------------------------------
 
 
-def test_coluna_extra_da_fonte_falha_com_o_nome(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+def test_campo_novo_na_fonte_falha_com_o_nome(
+    tmp_path: Path, escrever_janela: Escrever
 ) -> None:
-    linhas = csv_principal.decode("utf-8").rstrip("\n").split("\n")
-    extra = "\n".join([linhas[0] + ";ColunaNova", *(f"{ln};x" for ln in linhas[1:])])
+    registros = [{**contrato_fake(1), "campoNovoDaApi": "x"}]
 
-    resultado, lake = _converter(tmp_path, escrever_bruto, (extra + "\n").encode())
-
-    assert resultado.converted == 0
-    assert len(resultado.errors) == 1
-    assert "ColunaNova" in resultado.errors[0]
-    assert _parquets(lake, "principal") == []
-
-
-def test_data_invalida_derruba_o_arquivo_com_a_coluna_na_mensagem(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
-) -> None:
-    ruim = csv_principal.decode("utf-8").replace("31/01/2026", "31/02/2026")
-
-    resultado, _ = _converter(tmp_path, escrever_bruto, ruim.encode("utf-8"))
+    resultado, lake = _converter(tmp_path, escrever_janela, "contratos", registros)
 
     assert resultado.converted == 0
     [erro] = resultado.errors
-    assert "\n" not in erro
-    assert "data_registro" in erro and "31/02/2026" in erro
+    assert "campoNovoDaApi" in erro and "\n" not in erro
+    assert _parquets(lake, "contratos") == []
 
 
-def test_reconverter_pula_o_que_o_lake_ja_tem(
-    tmp_path: Path, escrever_bruto: BrutoEscrito, csv_principal: bytes
+def test_objeto_aninhado_com_campo_novo_falha_com_o_nome(
+    tmp_path: Path, escrever_janela: Escrever
 ) -> None:
-    raiz = escrever_bruto(csv_principal)
-    lake = tmp_path / "lake"
+    registro = contrato_fake(1)
+    registro["orgaoEntidade"] = {**registro["orgaoEntidade"], "novo": "x"}
 
-    primeira = converter.convert(raiz, lake, datasets=["principal"])
-    segunda = converter.convert(raiz, lake, datasets=["principal"])
+    resultado, _ = _converter(tmp_path, escrever_janela, "contratos", [registro])
 
-    assert (primeira.converted, primeira.skipped) == (1, 0)
-    assert (segunda.converted, segunda.skipped) == (0, 1)
+    [erro] = resultado.errors
+    assert "orgaoEntidade_novo" in erro
+
+
+def test_data_invalida_derruba_o_arquivo_com_a_coluna_na_mensagem(
+    tmp_path: Path, escrever_janela: Escrever
+) -> None:
+    ruim = [{**contrato_fake(n), "dataAssinatura": "2025-02-31"} for n in range(1, 4)]
+
+    resultado, _ = _converter(tmp_path, escrever_janela, "contratos", ruim)
+
+    assert resultado.converted == 0
+    [erro] = resultado.errors
+    assert "data_assinatura" in erro and "2025-02-31" in erro
+
+
+def test_valor_com_tres_e_quatro_casas_converte_sem_perda(
+    tmp_path: Path, escrever_janela: Escrever
+) -> None:
+    """A API publica até quatro casas (``142.595`` parece milhar sem o separador)."""
+    registros = [
+        {**contrato_fake(1), "valorGlobal": 142.595, "valorParcela": 26080.5299},
+        {**contrato_fake(2), "valorGlobal": 940.875, "valorParcela": 0.0},
+        {**contrato_fake(3), "valorGlobal": 45570667780.911, "valorParcela": 7.0},
+    ]
+
+    resultado, lake = _converter(tmp_path, escrever_janela, "contratos", registros)
+
+    assert resultado.errors == []
+    um, dois, tres = _linhas(lake, "contratos")
+    assert um["valor_global"] == Decimal("142.595")
+    assert um["valor_parcela"] == Decimal("26080.5299")
+    assert dois["valor_global"] == Decimal("940.875") and dois["valor_parcela"] == 0
+    assert tres["valor_global"] == Decimal("45570667780.911")
+    [parquet] = _parquets(lake, "contratos")
+    meta = pq.read_schema(parquet).metadata
+    assert not json.loads(meta.get(b"quantilica.cast_nulls", b"{}"))
+
+
+def test_valor_com_mais_de_quatro_casas_derruba_o_arquivo(
+    tmp_path: Path, escrever_janela: Escrever
+) -> None:
+    registros = [{**contrato_fake(n), "valorGlobal": 1.123456} for n in range(1, 4)]
+
+    resultado, _ = _converter(tmp_path, escrever_janela, "contratos", registros)
+
+    assert resultado.converted == 0
+    assert "valor_global" in resultado.errors[0]

@@ -1,0 +1,540 @@
+{
+  "fonte": "pncp",
+  "dataset": "contratacoes",
+  "gerado_em": "2026-12-25T04:49:47+00:00",
+  "particoes": [
+    "ano",
+    "mes"
+  ],
+  "colunas": [
+    {
+      "nome": "numero_controle_pncp",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "numero_controle_pncp_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "sequencial_compra",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "numero_compra",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "ano_compra",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "processo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_situacao_compra",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_situacao_compra",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "cnpj_orgao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_orgao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_poder_orgao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_esfera_orgao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "sigla_uf",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_uf",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_municipio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_municipio_ibge",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_unidade",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_unidade",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "cnpj_orgao_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_orgao_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_poder_orgao_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_esfera_orgao_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "sigla_uf_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_uf_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_municipio_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_municipio_ibge_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_unidade_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_unidade_subrogado",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "cnpj_orgao_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_orgao_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_poder_orgao_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_esfera_orgao_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "sigla_uf_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_uf_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_municipio_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_municipio_ibge_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_unidade_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_unidade_sucedido",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "ano_compra_sucedida",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "sequencial_compra_sucedida",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_tipo_instrumento_convocatorio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_tipo_instrumento_convocatorio",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_modalidade",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_modalidade",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "descricao_justificativa_presencial",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_modo_disputa",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_modo_disputa",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "codigo_amparo_legal",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_amparo_legal",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "descricao_amparo_legal",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "fontes_orcamentarias",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "objeto_compra",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "informacao_complementar",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "e_registro_de_precos",
+      "tipos": [
+        "bool"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_abertura_proposta",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_encerramento_proposta",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_publicacao_pncp",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_inclusao",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_atualizacao",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "data_hora_atualizacao_global",
+      "tipos": [
+        "timestamp[us]"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "link_sistema_origem",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "link_processo_eletronico",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "nome_usuario",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "valor_total_estimado",
+      "tipos": [
+        "decimal128(20, 4)"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "valor_total_homologado",
+      "tipos": [
+        "decimal128(20, 4)"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    },
+    {
+      "nome": "e_emenda_parlamentar",
+      "tipos": [
+        "bool"
+      ],
+      "periodo_inicio": "2026-12",
+      "periodo_fim": "2026-12"
+    }
+  ],
+  "arquivos": 1
+}

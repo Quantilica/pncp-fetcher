@@ -42,30 +42,55 @@ gh attestation verify <arquivo>.whl --repo Quantilica/pncp-fetcher
 ## Uso via CLI
 
 ```bash
-# Listar conjuntos disponíveis
+# Listar as janelas diárias (uma por dia e por dataset, de 2023 até ontem)
 quantilica pncp list
 
-# Verificar novos arquivos e frescor
+# Ver, sem requisição, o que o sync pediria
 quantilica pncp check
 
-# Sincronizar arquivos para o diretório local bruto
+# Coletar os últimos dias fechados (7 por padrão) para o diretório bruto
 quantilica pncp sync -o /data/pncp
 
-# Converter acervo bruto para o Universal Hive Parquet Lake
+# Converter o acervo bruto para o Universal Hive Parquet Lake
 quantilica pncp convert /data/pncp /data/lake
+
+# Carga histórica explícita, retomável (nunca roda no sync): 2023 em diante
+quantilica pncp backfill --desde 2023-01-01 -o /data/pncp
 ```
+
+## Como a coleta funciona
+
+A fonte é a API REST de consulta do PNCP, sem autenticação. O pacote usa os endpoints `/atualizacao`: para cada dia, a lista dos registros cuja última atualização caiu nesse dia (contratações, uma consulta por modalidade; contratos). Cada dia vira um arquivo bruto, `<dataset>/<dataset>_AAAA-MM-DD@AAAAMMDD.jsonl.gz`, com um registro por linha como a API o devolveu.
+
+- **Dia aberto não é coletado.** O `sync` vai até ontem (Brasília). Um dia é conferido de novo nos `PNCP_REVISAR_DIAS` dias seguintes (2 por padrão), no máximo uma vez a cada 20 h, para pegar o que chegou atrasado; depois disso a janela está **fechada** e nunca mais é pedida.
+- **Versão nova só se o dado mudou.** A conferência que traz o mesmo conteúdo só anota a data no manifesto; conteúdo diferente vira uma versão nova ao lado da anterior, e o lake lê a mais nova.
+- **Checkpoint por página.** Cada página lida de um dia fechado vai para `<saída>/.coleta/` antes da seguinte; se a execução cai, a próxima recomeça da página em que parou e, ao fim do dia, a pasta some. O `backfill` usa o mesmo mecanismo, janela por janela, e uma janela já fechada é pulada.
+- **Ritmo.** Uma requisição por vez, a cada 2 s (`PNCP_INTERVALO`). O `429` da API (corpo HTML, sem `Retry-After`) pausa o host por 60 s, dobrando até 300 s.
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `PNCP_INTERVALO` | `2.0` | Segundos entre requisições (mínimo 0,5). |
+| `PNCP_JANELA_DIAS` | `7` | Dias fechados, até ontem, que o `sync` percorre. |
+| `PNCP_REVISAR_DIAS` | `2` | Revisitas de cada janela depois da primeira coleta (0 coleta uma vez). |
+| `PNCP_MODALIDADES` | `1,2,...,15` | Modalidades de contratação consultadas. |
+| `PNCP_API_URL` | API de produção | Troca a base da API (servidor falso dos testes). |
 
 ## Estrutura do pacote
 
-O pacote nasce com o kit do fetcher: a casca da CLI (`cli.py`), o `convert` do plugin e os testes de molde (`tests/test_kit.py`) vêm de `quantilica-core` (`quantilica.core.standalone`, `quantilica.core.lazy_convert` e `quantilica.core.testing`) e não são copiados para o repositório. O que é da fonte fica aqui: `catalog.py` (grupos e entradas), `plugin.py` (`FetcherInfo`, política de frescor), `storage.py` (nome dos arquivos brutos), `lake.py` (um `DatasetSpec` por dataset) e `contratos/<dataset_id>.columns.toml` (o contrato de colunas tipado de cada dataset, que dá o nome, o tipo e a descrição de cada coluna do Parquet).
+O pacote nasce com o kit do fetcher: a casca da CLI (`cli.py`), o `convert` do plugin e os testes de molde (`tests/test_kit.py`) vêm de `quantilica-core` (`quantilica.core.standalone`, `quantilica.core.lazy_convert` e `quantilica.core.testing`) e não são copiados para o repositório. O que é da fonte fica aqui:
 
-O dataset `principal` é um exemplo completo (entrada de catálogo, contrato, `DatasetSpec`, página em `docs/datasets/`, esquema de referência e testes de lake tipado): troque-o pelo primeiro dataset da fonte e copie o conjunto para cada dataset novo.
+- `constants.py`: os fatos da API (endpoints, tamanhos de página, modalidades) e a configuração por variável de ambiente;
+- `client.py`: a política do host (ritmo e pausa no `429`) e a leitura de uma página;
+- `coleta.py`: a coleta de uma janela diária, com checkpoint por página;
+- `bruto.py`: a gravação do JSONL (versão nova só se o dado mudou);
+- `catalog.py`, `plugin.py` (`FetcherInfo`, frescor por janela, `backfill`) e `storage.py` (nome dos arquivos brutos);
+- `lake.py` (conversor com `inventory()`) e `contratos/<dataset_id>.columns.toml` (o contrato de colunas tipado de cada dataset, que dá o nome, o tipo e a descrição de cada coluna do Parquet).
 
 ## Dados e documentação
 
 A pasta [`docs/`](docs/README.md) documenta a fonte e cada dataset (`docs/datasets/<dataset_id>.md`, com o esquema de referência do lake). O `<dataset_id>` é o mesmo nome do grupo do catálogo, da pasta dos arquivos baixados e da pasta no lake. O teste de documentação do kit (`tests/test_kit.py`, via `assert_fetcher_docs`) verifica as páginas e os identificadores.
 
-Os arquivos baixados ficam em `<saida>/<dataset_id>/<dataset_id>_<token>[_<slug>]@<carimbo>.<ext>` (por exemplo, `vendas/vendas_2026-T3@20261015.csv`). O `DataRepository` de `storage.py` herda essa convenção de `quantilica.core.storage.ConventionalDataRepository`: o prefixo do arquivo é sempre a pasta, o trimestre é `T3` (sem zero) e o id da entrada é o nome sem o carimbo e sem a extensão. O teste `tests/test_catalog.py` confere isso para cada entrada do catálogo.
+Os arquivos baixados ficam em `<saida>/<dataset_id>/<dataset_id>_<token>[_<slug>]@<carimbo>.<ext>` (por exemplo, `contratos/contratos_2026-12-23@20261225.jsonl.gz`). O `DataRepository` de `storage.py` herda essa convenção de `quantilica.core.storage.ConventionalDataRepository`: o prefixo do arquivo é sempre a pasta, o dia é `AAAA-MM-DD` e o id da entrada é o nome sem o carimbo e sem a extensão. O teste `tests/test_catalog.py` confere isso para cada entrada do catálogo.
 
 ## Licença
 

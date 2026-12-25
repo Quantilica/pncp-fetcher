@@ -10,7 +10,6 @@ de dataset).
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -31,7 +30,11 @@ class DatasetEntry:
     year: int | None = None
     quarter: int | None = None
     month: int | None = None
+    day: int | None = None
     slug: str | None = None
+    download: bool = True
+    """``False``: a entrada aparece no ``list`` e o ``sync`` nunca a baixa."""
+    download_note: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert entry to dict."""
@@ -60,60 +63,25 @@ def make_entry(
     url: str,
     ext: str = "csv",
     year: int | None = None,
-    quarter: int | None = None,
     month: int | None = None,
-    slug: str | None = None,
+    day: int | None = None,
+    sem_download: str | None = None,
 ) -> DatasetEntry:
-    """Construct an entry whose ``id`` is computed from folder, partition and slug."""
-    token = format_partition_token({"year": year, "quarter": quarter, "month": month})
+    """Construct an entry whose ``id`` is computed from folder and partition.
+
+    ``sem_download`` é o motivo de a entrada só aparecer no ``list`` (e nunca ser
+    baixada pelo ``sync``); ``None`` é uma entrada que o ``sync`` baixa.
+    """
+    token = format_partition_token({"year": year, "month": month, "day": day})
     return DatasetEntry(
-        id=entry_id(group, token, slug),
+        id=entry_id(group, token, None),
         name=name,
         url=url,
         ext=ext,
         group=group,
         year=year,
-        quarter=quarter,
         month=month,
-        slug=slug,
+        day=day,
+        download=sem_download is None,
+        download_note=sem_download,
     )
-
-
-def static_dataset(
-    group: str,
-    *,
-    name: str,
-    url: str,
-    ext: str = "csv",
-    slug: str | None = None,
-) -> DatasetEntry:
-    """Construct a static (single-file) dataset entry.
-
-    Use ``slug`` para distinguir arquivos remotos diferentes dentro do mesmo grupo.
-    """
-    return make_entry(group, name=name, url=url, ext=ext, slug=slug)
-
-
-def annual_datasets(
-    group: str,
-    *,
-    name_template: str,
-    url_template: str,
-    start_year: int,
-    end_year: int | None = None,
-    ext: str = "csv",
-    slug: str | None = None,
-) -> list[DatasetEntry]:
-    """Construct annual dataset entries."""
-    end = end_year or dt.date.today().year
-    return [
-        make_entry(
-            group,
-            name=name_template.format(year=y),
-            url=url_template.format(year=y),
-            ext=ext,
-            year=y,
-            slug=slug,
-        )
-        for y in range(start_year, end + 1)
-    ]

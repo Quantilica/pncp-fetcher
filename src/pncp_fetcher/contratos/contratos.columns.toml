@@ -1,0 +1,463 @@
+# Contrato de colunas do dataset pncp/contratos.
+#
+# Lido por pncp_fetcher.lake.contrato(). Descreve o JSONL do bruto depois de achatado:
+# cada objeto aninhado do registro vira colunas "<objeto>_<campo>" (orgaoEntidade_cnpj),
+# e a lista fontesOrcamentarias vira texto JSON. Todos os valores entram como texto e o
+# contrato converte. As partições (ano, mes) vêm do nome do arquivo bruto (o dia da
+# janela de atualização) e não são colunas do Parquet.
+
+[dataset]
+id = "contratos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "numero_controle_pncp"
+nome_na_fonte = ["numeroControlePNCP"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Número de controle PNCP do contrato ou empenho (CNPJ do órgão, tipo 2, sequencial e ano, por exemplo 07854402000100-2-000136/2025). Identifica o registro; ele aparece em mais de uma linha quando foi atualizado em mais de uma janela."
+
+[[coluna]]
+nome = "numero_controle_pncp_compra"
+nome_na_fonte = ["numeroControlePncpCompra"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Número de controle PNCP da contratação que originou o contrato."
+
+[[coluna]]
+nome = "numero_controle_pncp_ata"
+nome_na_fonte = ["numeroControlePncpAta"]
+tipo = "string"
+descricao = "Número de controle PNCP da ata de registro de preços de origem, quando houver."
+
+[[coluna]]
+nome = "numero_controle_pncp_sucedido"
+nome_na_fonte = ["numeroControlePNCPSucedido"]
+tipo = "string"
+descricao = "Número de controle PNCP do contrato que este sucede, quando houver."
+
+[[coluna]]
+nome = "numero_retificacao"
+nome_na_fonte = ["numeroRetificacao"]
+tipo = "int32"
+unidade = "retificação"
+descricao = "Número da retificação do registro (0 quando nunca foi retificado)."
+
+[[coluna]]
+nome = "sequencial_contrato"
+nome_na_fonte = ["sequencialContrato"]
+tipo = "int32"
+unidade = "sequencial"
+descricao = "Sequencial do contrato no órgão e no ano."
+
+[[coluna]]
+nome = "cnpj_orgao"
+nome_na_fonte = ["orgaoEntidade_cnpj"]
+tipo = "string"
+descricao = "CNPJ do órgão responsável pelo contrato, só dígitos, como a fonte publica."
+
+[[coluna]]
+nome = "nome_orgao"
+nome_na_fonte = ["orgaoEntidade_razaoSocial"]
+tipo = "string"
+descricao = "Razão social do órgão responsável pelo contrato."
+
+[[coluna]]
+nome = "codigo_poder_orgao"
+nome_na_fonte = ["orgaoEntidade_poderId"]
+tipo = "string"
+descricao = "Poder do órgão responsável pelo contrato (E executivo, L legislativo, J judiciário; N também aparece na fonte)."
+
+[[coluna]]
+nome = "codigo_esfera_orgao"
+nome_na_fonte = ["orgaoEntidade_esferaId"]
+tipo = "string"
+descricao = "Esfera do órgão responsável pelo contrato (F federal, E estadual, M municipal, D distrital; N também aparece na fonte)."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["unidadeOrgao_ufSigla"]
+tipo = "string"
+descricao = "Sigla da UF da unidade contratante."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["unidadeOrgao_ufNome"]
+tipo = "string"
+descricao = "Nome da UF da unidade contratante."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["unidadeOrgao_municipioNome"]
+tipo = "string"
+descricao = "Nome do município da unidade contratante."
+
+[[coluna]]
+nome = "codigo_municipio_ibge"
+nome_na_fonte = ["unidadeOrgao_codigoIbge"]
+tipo = "string"
+descricao = "Código IBGE do município da unidade contratante (7 dígitos), como texto."
+
+[[coluna]]
+nome = "codigo_unidade"
+nome_na_fonte = ["unidadeOrgao_codigoUnidade"]
+tipo = "string"
+descricao = "Código da unidade contratante no órgão, como texto."
+
+[[coluna]]
+nome = "nome_unidade"
+nome_na_fonte = ["unidadeOrgao_nomeUnidade"]
+tipo = "string"
+descricao = "Nome da unidade contratante."
+
+[[coluna]]
+nome = "cnpj_orgao_subrogado"
+nome_na_fonte = ["orgaoSubRogado_cnpj"]
+tipo = "string"
+descricao = "CNPJ do órgão sub-rogado, só dígitos, como a fonte publica."
+
+[[coluna]]
+nome = "nome_orgao_subrogado"
+nome_na_fonte = ["orgaoSubRogado_razaoSocial"]
+tipo = "string"
+descricao = "Razão social do órgão sub-rogado."
+
+[[coluna]]
+nome = "codigo_poder_orgao_subrogado"
+nome_na_fonte = ["orgaoSubRogado_poderId"]
+tipo = "string"
+descricao = "Poder do órgão sub-rogado (E executivo, L legislativo, J judiciário; N também aparece na fonte)."
+
+[[coluna]]
+nome = "codigo_esfera_orgao_subrogado"
+nome_na_fonte = ["orgaoSubRogado_esferaId"]
+tipo = "string"
+descricao = "Esfera do órgão sub-rogado (F federal, E estadual, M municipal, D distrital; N também aparece na fonte)."
+
+[[coluna]]
+nome = "sigla_uf_subrogado"
+nome_na_fonte = ["unidadeSubRogada_ufSigla"]
+tipo = "string"
+descricao = "Sigla da UF da unidade sub-rogada."
+
+[[coluna]]
+nome = "nome_uf_subrogado"
+nome_na_fonte = ["unidadeSubRogada_ufNome"]
+tipo = "string"
+descricao = "Nome da UF da unidade sub-rogada."
+
+[[coluna]]
+nome = "nome_municipio_subrogado"
+nome_na_fonte = ["unidadeSubRogada_municipioNome"]
+tipo = "string"
+descricao = "Nome do município da unidade sub-rogada."
+
+[[coluna]]
+nome = "codigo_municipio_ibge_subrogado"
+nome_na_fonte = ["unidadeSubRogada_codigoIbge"]
+tipo = "string"
+descricao = "Código IBGE do município da unidade sub-rogada (7 dígitos), como texto."
+
+[[coluna]]
+nome = "codigo_unidade_subrogado"
+nome_na_fonte = ["unidadeSubRogada_codigoUnidade"]
+tipo = "string"
+descricao = "Código da unidade sub-rogada no órgão, como texto."
+
+[[coluna]]
+nome = "nome_unidade_subrogado"
+nome_na_fonte = ["unidadeSubRogada_nomeUnidade"]
+tipo = "string"
+descricao = "Nome da unidade sub-rogada."
+
+[[coluna]]
+nome = "codigo_tipo_parte_envolvida"
+nome_na_fonte = ["tipoParteEnvolvida_id"]
+tipo = "string"
+descricao = "Código do papel de outro órgão no contrato: 1 gerenciadora, 2 participante, 3 não participante."
+
+[[coluna]]
+nome = "nome_tipo_parte_envolvida"
+nome_na_fonte = ["tipoParteEnvolvida_nome"]
+tipo = "string"
+descricao = "Nome do papel do outro órgão no contrato."
+
+[[coluna]]
+nome = "cnpj_orgao_parte_envolvida"
+nome_na_fonte = ["orgaoParteEnvolvida_cnpj"]
+tipo = "string"
+descricao = "CNPJ do outro órgão envolvido, só dígitos."
+
+[[coluna]]
+nome = "nome_orgao_parte_envolvida"
+nome_na_fonte = ["orgaoParteEnvolvida_nome"]
+tipo = "string"
+descricao = "Nome do outro órgão envolvido."
+
+[[coluna]]
+nome = "codigo_unidade_parte_envolvida"
+nome_na_fonte = ["unidadeOrgaoParteEnvolvida_codigoUnidade"]
+tipo = "string"
+descricao = "Código da unidade do outro órgão envolvido, como texto."
+
+[[coluna]]
+nome = "nome_unidade_parte_envolvida"
+nome_na_fonte = ["unidadeOrgaoParteEnvolvida_nome"]
+tipo = "string"
+descricao = "Nome da unidade do outro órgão envolvido."
+
+[[coluna]]
+nome = "orgao_sucedido"
+nome_na_fonte = ["orgaoEntidadeSucedido"]
+tipo = "string"
+descricao = "Órgão do contrato sucedido, em texto JSON, como a fonte publica (a OpenAPI não descreve os campos)."
+
+[[coluna]]
+nome = "unidade_sucedida"
+nome_na_fonte = ["unidadeOrgaoSucedido"]
+tipo = "string"
+descricao = "Unidade do contrato sucedido, em texto JSON, como a fonte publica (a OpenAPI não descreve os campos)."
+
+[[coluna]]
+nome = "ano_contrato_sucedido"
+nome_na_fonte = ["anoSucedido"]
+tipo = "int32"
+unidade = "ano"
+descricao = "Ano do contrato sucedido."
+
+[[coluna]]
+nome = "sequencial_contrato_sucedido"
+nome_na_fonte = ["sequencialSucedido"]
+tipo = "int32"
+unidade = "sequencial"
+descricao = "Sequencial do contrato sucedido."
+
+[[coluna]]
+nome = "codigo_tipo_contrato"
+nome_na_fonte = ["tipoContrato_id"]
+tipo = "string"
+descricao = "Código do tipo do registro: 1 contrato (termo inicial), 2 comodato, 3 arrendamento, 4 concessão, 5 termo de adesão, 6 convênio, 7 empenho, 8 outros, 12 carta contrato."
+
+[[coluna]]
+nome = "nome_tipo_contrato"
+nome_na_fonte = ["tipoContrato_nome"]
+tipo = "string"
+descricao = "Nome do tipo do registro (por exemplo Contrato (termo inicial), Empenho, Termo de Adesão)."
+
+[[coluna]]
+nome = "numero_contrato_empenho"
+nome_na_fonte = ["numeroContratoEmpenho"]
+tipo = "string"
+descricao = "Número do contrato ou do empenho no órgão, como texto."
+
+[[coluna]]
+nome = "ano_contrato"
+nome_na_fonte = ["anoContrato"]
+tipo = "int32"
+unidade = "ano"
+descricao = "Ano do contrato."
+
+[[coluna]]
+nome = "processo"
+nome_na_fonte = ["processo"]
+tipo = "string"
+descricao = "Número do processo administrativo, como o órgão informou."
+
+[[coluna]]
+nome = "codigo_categoria_processo"
+nome_na_fonte = ["categoriaProcesso_id"]
+tipo = "string"
+descricao = "Código da categoria do processo: 1 cessão, 2 compras, 3 informática (TIC), 4 internacional, 5 locação de imóveis, 6 mão de obra, 7 obras, 8 serviços, 9 serviços de engenharia, 10 serviços de saúde, 11 alienação de bens móveis e imóveis."
+
+[[coluna]]
+nome = "nome_categoria_processo"
+nome_na_fonte = ["categoriaProcesso_nome"]
+tipo = "string"
+descricao = "Nome da categoria do processo (Compras, Serviços, Obras, entre outras)."
+
+[[coluna]]
+nome = "e_receita"
+nome_na_fonte = ["receita"]
+tipo = "bool"
+verdadeiro = ["true"]
+falso = ["false"]
+descricao = "Verdadeiro quando o contrato gera receita para o órgão."
+
+[[coluna]]
+nome = "tipo_pessoa_fornecedor"
+nome_na_fonte = ["tipoPessoa"]
+tipo = "string"
+descricao = "Tipo do fornecedor: PJ (pessoa jurídica), PF (pessoa física) ou PE (pessoa estrangeira)."
+
+[[coluna]]
+nome = "numero_identificacao_fornecedor"
+nome_na_fonte = ["niFornecedor"]
+tipo = "string"
+descricao = "Número de identificação do fornecedor: CNPJ (14 dígitos) em PJ, CPF (11 dígitos) em PF, ou o identificador estrangeiro. Dado pessoal quando o fornecedor é PF; publicado pela fonte e mantido aqui como ela o publica."
+
+[[coluna]]
+nome = "nome_fornecedor"
+nome_na_fonte = ["nomeRazaoSocialFornecedor"]
+tipo = "string"
+descricao = "Nome ou razão social do fornecedor. Dado pessoal quando o fornecedor é PF."
+
+[[coluna]]
+nome = "codigo_pais_fornecedor"
+nome_na_fonte = ["codigoPaisFornecedor"]
+tipo = "string"
+descricao = "Código do país do fornecedor estrangeiro."
+
+[[coluna]]
+nome = "tipo_pessoa_subcontratada"
+nome_na_fonte = ["tipoPessoaSubContratada"]
+tipo = "string"
+descricao = "Tipo da subcontratada: PJ, PF ou PE."
+
+[[coluna]]
+nome = "numero_identificacao_subcontratada"
+nome_na_fonte = ["niFornecedorSubContratado"]
+tipo = "string"
+descricao = "Número de identificação da subcontratada (CNPJ, CPF ou identificador estrangeiro). Dado pessoal quando é PF."
+
+[[coluna]]
+nome = "nome_subcontratada"
+nome_na_fonte = ["nomeFornecedorSubContratado"]
+tipo = "string"
+descricao = "Nome ou razão social da subcontratada. Dado pessoal quando é PF."
+
+[[coluna]]
+nome = "objeto_contrato"
+nome_na_fonte = ["objetoContrato"]
+tipo = "string"
+descricao = "Objeto do contrato, como o órgão descreveu."
+
+[[coluna]]
+nome = "informacao_complementar"
+nome_na_fonte = ["informacaoComplementar"]
+tipo = "string"
+descricao = "Informação complementar do contrato."
+
+[[coluna]]
+nome = "e_fruto_de_adesao"
+nome_na_fonte = ["frutoAdesao"]
+tipo = "bool"
+verdadeiro = ["true"]
+falso = ["false"]
+descricao = "Verdadeiro quando o contrato resulta de adesão a ata de registro de preços; vazio quando a fonte não informa."
+
+[[coluna]]
+nome = "possui_remanejamento"
+nome_na_fonte = ["temRemanejamento"]
+tipo = "bool"
+verdadeiro = ["true"]
+falso = ["false"]
+descricao = "Verdadeiro quando há remanejamento; vazio quando a fonte não informa."
+
+[[coluna]]
+nome = "valor_inicial"
+nome_na_fonte = ["valorInicial"]
+tipo = "decimal(20,4)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor inicial do contrato, em reais, com até quatro casas decimais (a fonte publica até quatro; na maioria dos registros são duas)."
+
+[[coluna]]
+nome = "quantidade_parcelas"
+nome_na_fonte = ["numeroParcelas"]
+tipo = "int32"
+unidade = "parcela"
+descricao = "Número de parcelas do contrato."
+
+[[coluna]]
+nome = "valor_parcela"
+nome_na_fonte = ["valorParcela"]
+tipo = "decimal(20,4)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor de cada parcela, em reais, com até quatro casas decimais (a fonte publica até quatro; na maioria dos registros são duas)."
+
+[[coluna]]
+nome = "valor_global"
+nome_na_fonte = ["valorGlobal"]
+tipo = "decimal(20,4)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor global do contrato, em reais, com até quatro casas decimais (a fonte publica até quatro; na maioria dos registros são duas)."
+
+[[coluna]]
+nome = "valor_acumulado"
+nome_na_fonte = ["valorAcumulado"]
+tipo = "decimal(20,4)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor acumulado do contrato (com aditivos), em reais, com até quatro casas decimais (a fonte publica até quatro; na maioria dos registros são duas); vazio quando a fonte não informa."
+
+[[coluna]]
+nome = "data_assinatura"
+nome_na_fonte = ["dataAssinatura"]
+tipo = "date"
+formato = "ymd"
+descricao = "Assinatura do contrato."
+
+[[coluna]]
+nome = "data_vigencia_inicio"
+nome_na_fonte = ["dataVigenciaInicio"]
+tipo = "date"
+formato = "ymd"
+descricao = "Início da vigência."
+
+[[coluna]]
+nome = "data_vigencia_fim"
+nome_na_fonte = ["dataVigenciaFim"]
+tipo = "date"
+formato = "ymd"
+descricao = "Fim da vigência."
+
+[[coluna]]
+nome = "data_hora_publicacao_pncp"
+nome_na_fonte = ["dataPublicacaoPncp"]
+tipo = "timestamp"
+formato = "iso"
+descricao = "Publicação do registro no PNCP, em horário de Brasília (a fonte não informa o fuso)."
+
+[[coluna]]
+nome = "data_hora_atualizacao"
+nome_na_fonte = ["dataAtualizacao"]
+tipo = "timestamp"
+formato = "iso"
+descricao = "Última atualização do registro, em horário de Brasília (a fonte não informa o fuso)."
+
+[[coluna]]
+nome = "data_hora_atualizacao_global"
+nome_na_fonte = ["dataAtualizacaoGlobal"]
+tipo = "timestamp"
+formato = "iso"
+descricao = "Última atualização do registro ou de qualquer parte dele; é o campo que define a janela do endpoint de atualização e decide qual linha é a mais nova, em horário de Brasília (a fonte não informa o fuso)."
+
+[[coluna]]
+nome = "nome_usuario"
+nome_na_fonte = ["usuarioNome"]
+tipo = "string"
+descricao = "Nome do usuário (sistema ou órgão) que enviou o registro ao PNCP."
+
+[[coluna]]
+nome = "identificador_cipi"
+nome_na_fonte = ["identificadorCipi"]
+tipo = "string"
+descricao = "Identificador do contrato no Cadastro Integrado de Projetos de Investimento (CIPI), quando houver."
+
+[[coluna]]
+nome = "url_cipi"
+nome_na_fonte = ["urlCipi"]
+tipo = "string"
+descricao = "Endereço do projeto no CIPI, quando houver."
+
+[[coluna]]
+nome = "e_emenda_parlamentar"
+nome_na_fonte = ["emendaParlamentar"]
+tipo = "bool"
+verdadeiro = ["true"]
+falso = ["false"]
+descricao = "Verdadeiro quando o contrato usa recurso de emenda parlamentar; vazio quando a fonte não informa."
