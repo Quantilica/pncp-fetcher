@@ -8,7 +8,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ## [0.1.0] - 2026-12-25
 
 ### Adicionado
-- Versão inicial do pacote `pncp-fetcher` (`quantilica pncp`), escopo R1: coleta incremental diária das contratações e dos contratos do PNCP pelos endpoints `/atualizacao` da API de consulta (`contratacoes/atualizacao`, uma consulta por modalidade de 1 a 15, e `contratos/atualizacao`).
+- Versão inicial do pacote `pncp-fetcher` (`quantilica pncp`): coleta incremental diária das contratações e dos contratos do PNCP pelos endpoints `/atualizacao` da API de consulta (`contratacoes/atualizacao`, uma consulta por modalidade de 1 a 15, e `contratos/atualizacao`).
 - Catálogo com uma janela por dia e por dataset, de 2023-01-01 até ontem (Brasília); o `list` mostra todas e o `sync` baixa só as dos últimos 7 dias fechados (`PNCP_JANELA_DIAS`). O dia aberto nunca é coletado.
 - Frescor por janela: conferida de novo no dia seguinte (`PNCP_REVISAR_DIAS`) para pegar atualização atrasada, no máximo uma vez a cada 20 h, e fechada depois disso; versão nova do bruto só quando o conteúdo muda.
 - Checkpoint por página em `<saída>/.coleta/`: uma janela interrompida recomeça da página em que parou, e a janela só é dada como completa quando os registros lidos fecham com o `totalRegistros` da API.
@@ -18,4 +18,4 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - Conversor do lake (com `inventory()`) para os datasets `contratacoes` (66 colunas) e `contratos` (70 colunas), tipados por contrato de colunas: valores em reais `decimal(20,4)`, instantes `timestamp`, datas `date`, códigos, CNPJ e CPF como texto; partição `ano`/`mes` do dia da janela.
 - Documentação por dataset (`docs/`), esquema de referência e testes sem rede (servidor falso com paginação, `429` em HTML com e sem `Retry-After`, `500`, `204`, retomada de checkpoint, registro atualizado, viradas de mês e de ano, lake tipado e o kit do fetcher).
 - **Limite conhecido:** cada registro aparece no lake uma vez por janela em que foi lido; a versão vigente é a de maior `data_hora_atualizacao_global` por `numero_controle_pncp`.
-- **Fora da R1:** itens e resultados de cada compra, atas, PCA e 2021–2022.
+- **Fora desta versão:** itens e resultados de cada compra, atas, PCA e 2021–2022.
