@@ -70,7 +70,7 @@ Os contratos, empenhos, termos de adesão, cartas-contrato, convênios e demais 
 - **Origem:** `GET https://pncp.gov.br/api/consulta/v1/contratos/atualizacao?dataInicial=AAAAMMDD&dataFinal=AAAAMMDD&pagina=N&tamanhoPagina=500`, sem autenticação. Uma consulta por dia; 500 registros por página (o máximo).
 - **No bruto:** `contratos/contratos_AAAA-MM-DD@AAAAMMDD.jsonl.gz`; o dia do nome é o da janela (a data da atualização), o carimbo é o dia da coleta. Um registro por linha, como a API o devolveu (objetos aninhados mantidos), ordenado e com `gzip` sem data, para que o mesmo conteúdo dê os mesmos bytes.
 - **Janela.** O endpoint `/atualizacao` devolve os contratos cuja `dataAtualizacaoGlobal` caiu no dia, em ordem crescente dela. Um contrato novo entra na janela do dia da publicação; um contrato alterado depois sai da janela anterior e entra na do dia da alteração. A API não marca exclusão: um registro excluído deixa de aparecer.
-- **Frescor.** O dia aberto (hoje) não é coletado. Uma janela é conferida de novo nos 2 dias seguintes (`PNCP_REVISAR_DIAS`), no máximo uma vez a cada 20 h; depois está fechada e não é pedida mais. A conferência que traz o mesmo conteúdo só anota a data; conteúdo diferente vira uma versão nova ao lado da anterior.
+- **Frescor.** O dia aberto (hoje) não é coletado. Uma janela é conferida de novo no dia seguinte (`PNCP_REVISAR_DIAS`, 1 por padrão), no máximo uma vez a cada 20 h; depois está fechada e não é pedida mais. A conferência que traz o mesmo conteúdo só anota a data; conteúdo diferente vira uma versão nova ao lado da anterior.
 - **Atualização × publicação.** Em 23/12/2026, 61 % das linhas eram contratos publicados no próprio dia e 39 % eram contratos antigos atualizados; só o endpoint de atualização mostra esses últimos.
 - **Volume (23/12/2026, uma quarta-feira):** 9.790 contratos em 20 páginas, 135 s e 2,4 MB de bruto; em 24/12 (véspera de Natal), 1.904. A carga histórica de 2023 em diante é o comando `backfill`, explícito.
 - **Limite de taxa:** ver a [página da fonte](../README.md). Nesta coleta o dataset ainda não tomou `429`; uma página de 500 registros leva em média 7 s (135 s para as 20 páginas, com 2 s de espaçamento).
@@ -169,9 +169,10 @@ Tabela derivada do contrato de colunas do fetcher: a coluna "Na fonte" mostra a 
 
 ## Cuidados de uso
 
-- **Duplicidade entre janelas.** Para um valor por contrato, tome a linha de maior `data_hora_atualizacao_global` por `numero_controle_pncp`; somar o lake inteiro conta o mesmo contrato mais de uma vez. As janelas relidas depois (as 2 revisitas) perdem os registros que já mudaram de dia, mas as janelas fechadas guardam a versão da época.
+- **Duplicidade entre janelas.** Para um valor por contrato, tome a linha de maior `data_hora_atualizacao_global` por `numero_controle_pncp`; somar o lake inteiro conta o mesmo contrato mais de uma vez. As janelas relidas depois (a revisita) perdem os registros que já mudaram de dia, mas as janelas fechadas guardam a versão da época.
 - **Empenho não é contrato.** `nome_tipo_contrato = Empenho` (33 % em 23/12/2026) e `Outros` misturam-se aos contratos; some valores por tipo.
 - **Valores extremos.** O maior `valor_global` de 23/12/2026 foi R$ 45,6 bilhões; há contratos com valor zero. Confira o objeto antes de agregar.
+- **Tipo de fornecedor × identificador.** `tipo_pessoa_fornecedor` nem sempre casa com o tamanho de `numero_identificacao_fornecedor`: nas janelas de 23 e 24/12/2026, 4 de 401 fornecedores PF tinham 14 dígitos (CNPJ de microempreendedor, por exemplo), 50 de 68 PE tinham 14 e 2 de 11.225 PJ tinham 11. Para separar CPF de CNPJ, use o tamanho do identificador.
 - **Pessoa física.** `numero_identificacao_fornecedor` traz CPF (sem máscara) quando `tipo_pessoa_fornecedor = PF`; o lake guarda o que a fonte publica.
 - **Exclusão.** A API não sinaliza registro excluído; ele só deixa de aparecer nas janelas seguintes. O lake nunca apaga linha.
 

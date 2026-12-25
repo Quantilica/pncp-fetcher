@@ -1,7 +1,7 @@
 {
   "fonte": "pncp",
   "dataset": "contratacoes",
-  "gerado_em": "2026-12-25T04:49:47+00:00",
+  "gerado_em": "2026-12-25T05:05:04+00:00",
   "particoes": [
     "ano",
     "mes"
@@ -536,5 +536,5 @@
       "periodo_fim": "2026-12"
     }
   ],
-  "arquivos": 1
+  "arquivos": 2
 }

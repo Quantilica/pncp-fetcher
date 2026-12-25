@@ -62,16 +62,16 @@ quantilica pncp backfill --desde 2023-01-01 -o /data/pncp
 
 A fonte é a API REST de consulta do PNCP, sem autenticação. O pacote usa os endpoints `/atualizacao`: para cada dia, a lista dos registros cuja última atualização caiu nesse dia (contratações, uma consulta por modalidade; contratos). Cada dia vira um arquivo bruto, `<dataset>/<dataset>_AAAA-MM-DD@AAAAMMDD.jsonl.gz`, com um registro por linha como a API o devolveu.
 
-- **Dia aberto não é coletado.** O `sync` vai até ontem (Brasília). Um dia é conferido de novo nos `PNCP_REVISAR_DIAS` dias seguintes (2 por padrão), no máximo uma vez a cada 20 h, para pegar o que chegou atrasado; depois disso a janela está **fechada** e nunca mais é pedida.
+- **Dia aberto não é coletado.** O `sync` vai até ontem (Brasília). Um dia é conferido de novo nos `PNCP_REVISAR_DIAS` dias seguintes (1 por padrão), no máximo uma vez a cada 20 h, para pegar o que chegou atrasado; depois disso a janela está **fechada** e nunca mais é pedida.
 - **Versão nova só se o dado mudou.** A conferência que traz o mesmo conteúdo só anota a data no manifesto; conteúdo diferente vira uma versão nova ao lado da anterior, e o lake lê a mais nova.
 - **Checkpoint por página.** Cada página lida de um dia fechado vai para `<saída>/.coleta/` antes da seguinte; se a execução cai, a próxima recomeça da página em que parou e, ao fim do dia, a pasta some. O `backfill` usa o mesmo mecanismo, janela por janela, e uma janela já fechada é pulada.
-- **Ritmo.** Uma requisição por vez, a cada 2 s (`PNCP_INTERVALO`). O `429` da API (corpo HTML, sem `Retry-After`) pausa o host por 60 s, dobrando até 300 s.
+- **Ritmo.** Uma requisição por vez, a cada 3 s (`PNCP_INTERVALO`). O `429` da API (corpo HTML, sem `Retry-After`) pausa o host por 60 s, dobrando até 300 s.
 
 | Variável | Padrão | Para quê |
 |---|---|---|
-| `PNCP_INTERVALO` | `2.0` | Segundos entre requisições (mínimo 0,5). |
+| `PNCP_INTERVALO` | `3.0` | Segundos entre requisições (mínimo 0,5). |
 | `PNCP_JANELA_DIAS` | `7` | Dias fechados, até ontem, que o `sync` percorre. |
-| `PNCP_REVISAR_DIAS` | `2` | Revisitas de cada janela depois da primeira coleta (0 coleta uma vez). |
+| `PNCP_REVISAR_DIAS` | `1` | Revisitas de cada janela depois da primeira coleta (0 coleta uma vez). |
 | `PNCP_MODALIDADES` | `1,2,...,15` | Modalidades de contratação consultadas. |
 | `PNCP_API_URL` | API de produção | Troca a base da API (servidor falso dos testes). |
 
