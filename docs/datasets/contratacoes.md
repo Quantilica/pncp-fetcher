@@ -60,7 +60,7 @@ As contratações que órgãos públicos registram no Portal Nacional de Contrat
 ## Origem e coleta
 
 - **Origem:** `GET https://pncp.gov.br/api/consulta/v1/contratacoes/atualizacao?dataInicial=AAAAMMDD&dataFinal=AAAAMMDD&codigoModalidadeContratacao=M&pagina=N&tamanhoPagina=50`, sem autenticação. Uma consulta por dia **e por modalidade** (a API exige o código; sem ele responde `403`); 50 registros por página (o máximo).
-- **Modalidades consultadas:** 1 a 15. O plano de safra e o manual da API listam 1 a 14; a 15 (chamada pública) traz dados (3 contratações em 23/12/2026). Os códigos 2 (diálogo competitivo), 3 (concurso) e 13 (leilão presencial) quase não têm registro (nenhum em 23/12/2026; 1 de 3 e 1 de 13 em 24/12/2026), e 0, 16, 17, 20 e 99 respondem `204`.
+- **Modalidades consultadas:** 1 a 15. O manual da API lista 1 a 14; a 15 (chamada pública) traz dados (3 contratações em 23/12/2026). Os códigos 2 (diálogo competitivo), 3 (concurso) e 13 (leilão presencial) quase não têm registro (nenhum em 23/12/2026; 1 de 3 e 1 de 13 em 24/12/2026), e 0, 16, 17, 20 e 99 respondem `204`.
 - **No bruto:** `contratacoes/contratacoes_AAAA-MM-DD@AAAAMMDD.jsonl.gz`; o dia do nome é o da janela (a data da atualização), o carimbo é o dia da coleta. Um registro por linha, como a API o devolveu (objetos aninhados mantidos), ordenado e com `gzip` sem data. As modalidades de um dia ficam no mesmo arquivo.
 - **Janela.** O endpoint `/atualizacao` devolve as contratações cuja `dataAtualizacaoGlobal` caiu no dia, em ordem crescente dela. Uma contratação nova entra na janela do dia da publicação (em 23/12/2026, 39 % das linhas eram contratações publicadas no próprio dia, 12 % foram publicadas nos 7 dias anteriores e 49 % eram mais antigas, a mais velha de 2023: a janela de atualização é cerca de 2,5 vezes a de publicação). Uma contratação alterada depois sai da janela anterior e entra na do dia da alteração.
 - **Alteração, retificação e exclusão.** A API não marca exclusão: um registro excluído deixa de aparecer. A situação vem em `codigo_situacao_compra` (1 divulgada, 2 revogada, 3 anulada, 4 suspensa); revogada, anulada e suspensa são estados da contratação, e ela continua publicada.
@@ -72,8 +72,8 @@ As contratações que órgãos públicos registram no Portal Nacional de Contrat
 - Uma linha por contratação e por janela de atualização lida. O `numero_controle_pncp` (`<CNPJ do órgão>-1-<sequencial>/<ano>`) identifica a contratação; os contratos dela ficam em `contratos` (`numero_controle_pncp_compra`).
 - **A mesma contratação pode aparecer em mais de uma janela**, uma linha por vez em que foi lida, com a `data_hora_atualizacao_global` de então. Dentro de uma janela ela aparece uma vez. A versão vigente é a de maior `data_hora_atualizacao_global`.
 - **Situação (23/12/2026):** divulgada 97,4 %, suspensa 1,5 %, revogada 0,7 %, anulada 0,4 %.
-- **Cobertura real:** a prova de 25/12/2026 coletou as janelas de 23 e 24/12/2026.
-- Não estão aqui os itens e os resultados de cada compra (uma requisição por compra na API; ficam para a segunda etapa), as atas de registro de preços nem o plano de contratações anual.
+- **Cobertura real:** a verificação de 25/12/2026 coletou as janelas de 23 e 24/12/2026.
+- Não estão aqui os itens e os resultados de cada compra (uma requisição por compra na API; ficam para versões futuras), as atas de registro de preços nem o plano de contratações anual.
 
 ## Variáveis
 

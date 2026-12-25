@@ -79,7 +79,7 @@ Os contratos, empenhos, termos de adesão, cartas-contrato, convênios e demais 
 
 - Uma linha por contrato (ou empenho) e por janela de atualização lida. O `numero_controle_pncp` (`<CNPJ do órgão>-2-<sequencial>/<ano>`) identifica o registro; a ligação com a contratação é o `numero_controle_pncp_compra` (dataset `contratacoes`).
 - **O mesmo registro pode aparecer em mais de uma janela**, uma linha por vez em que foi lido com a `data_hora_atualizacao_global` de então. Dentro de uma janela ele aparece uma vez. A versão vigente é a de maior `data_hora_atualizacao_global`.
-- **Cobertura real:** a prova de 25/12/2026 coletou as janelas de 23 e 24/12/2026. As datas de assinatura vão de 2021 a 2027 (a janela mostra o que foi atualizado, não só o que foi assinado no dia), e há fins de vigência improváveis (2061, 2206, 3926) que a fonte publica como estão.
+- **Cobertura real:** a verificação de 25/12/2026 coletou as janelas de 23 e 24/12/2026. As datas de assinatura vão de 2021 a 2027 (a janela mostra o que foi atualizado, não só o que foi assinado no dia), e há fins de vigência improváveis (2061, 2206, 3926) que a fonte publica como estão.
 - **Tipos de registro** (`nome_tipo_contrato`, 23/12/2026): contrato (termo inicial) 59 %, empenho 33 %, outros 6 %, carta contrato 1 %, termo de adesão, comodato, concessão, arrendamento e convênio.
 - **Fornecedor** (`tipo_pessoa_fornecedor`, 23/12/2026): PJ 96,6 % (CNPJ de 14 dígitos), PF 3,1 % (CPF de 11 dígitos) e PE 0,3 % (identificador estrangeiro, 9 dígitos).
 

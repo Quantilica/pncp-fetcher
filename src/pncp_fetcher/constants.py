@@ -49,13 +49,13 @@ SOURCE_ID = "pncp"
 API_HOST = "pncp.gov.br"
 API_URL = f"https://{API_HOST}/api/consulta/v1"
 URL_ENV = "PNCP_API_URL"
-"""Variável que troca a base da API (servidor falso dos testes e do ensaio)."""
+"""Variável que troca a base da API (servidor falso dos testes)."""
 
 BRT = dt.timezone(dt.timedelta(hours=-3), "BRT")
 """Fuso das datas do PNCP (Brasília, sem horário de verão desde 2019)."""
 
 INICIO = dt.date(2023, 1, 1)
-"""Primeiro dia do catálogo da R1 (2021 e 2022, que têm pouco dado, ficam para a R2)."""
+"""Primeiro dia do catálogo (2021 e 2022, com pouco dado, ficam para depois)."""
 
 MODALIDADES: tuple[int, ...] = tuple(range(1, 16))
 """Modalidades de contratação (``codigoModalidadeContratacao``): 1 a 14 do manual da API
