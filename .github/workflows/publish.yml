@@ -17,8 +17,49 @@ permissions:
   contents: read
 
 jobs:
+  # Portão da publicação: nenhum job abaixo roda se a tag não for a versão do
+  # pyproject.toml (`tag`) ou se os testes deste commit não passarem (`test`, o
+  # mesmo workflow compartilhado e a mesma configuração do test.yml; na tag, a
+  # matriz completa). Todo job sem `needs` leva `needs: [tag, test]`.
+  tag:
+    name: Check tag matches version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check tag matches version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          import tomllib
+
+          tag = os.environ["TAG"]
+          with open("pyproject.toml", "rb") as f:
+              declarada = tomllib.load(f)["project"]["version"]
+          if tag != f"v{declarada}":
+              print(f"::error::a tag {tag} não bate com a versão declarada ({declarada})")
+              sys.exit(1)
+          print(f"tag {tag} confere com a versão {declarada}")
+          PY
+
+  test:
+    uses: Quantilica/.github/.github/workflows/python-tests.yml@606e5da6a60b162811ca2ccca4e446b87cc3666c # python-tests.yml do Quantilica/.github
+    with:
+      python-versions: '["3.12","3.13","3.14"]'
+      extras: "analysis"
+      pyright: blocking
+
   build:
     name: Build & attest
+    needs: [tag, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,7 +135,7 @@ jobs:
           path: dist
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: |
             dist/*.whl
@@ -110,4 +151,3 @@ jobs:
           repository: Quantilica/quantilica-index
           event-type: fetcher_released
           client-payload: '{"repository": "${{ github.repository }}", "tag": "${{ github.ref_name }}"}'
-

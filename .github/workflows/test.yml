@@ -1,23 +1,6 @@
 # Chama o workflow de testes compartilhado (Quantilica/.github). O que é próprio
 # deste repositório fica em `with:`; o resto (matriz reduzida no push/PR e completa
 # na tag e no agendamento, cache do uv, zizmor) vive lá.
-# - Matriz: o push e o PR rodam a matriz reduzida padrão do workflow compartilhado
-#   (3.12, a menor suportada, e 3.14, a de produção); a tag, o agendamento e o
-#   dispatch rodam `python-versions`, que inclui o 3.13.
-# - pyright: informativo por padrão. Vira bloqueante com `pyright: blocking`
-#   quando o repositório zerar os erros do pyright.
-# - piso: o job testa o piso das dependências (menores versões que o pyproject
-#   permite, sem as fontes do workspace) e, por padrão, reprova. O pacote nasce com
-#   `informative` como exceção temporária, até o piso ser medido (`uv run --isolated
-#   --no-sources --resolution lowest-direct --group dev --extra analysis pytest -q`
-#   em 3.12 e 3.14); medido, apague a linha `piso` e o comentário dela.
-# - Pacote de sistema (`apt-packages`) e variável de ambiente (`env-vars`) entram em
-#   `with:` quando os testes exigem. Os testes leem `docs/README.md` e
-#   `docs/datasets/*.md`; por isso o filtro de caminhos ignora só os .md da raiz.
-# - O SHA do `uses:` é do commit do python-tests.yml no Quantilica/.github; troque-o
-#   (e só ele) para adotar uma versão nova do workflow compartilhado.
-# - O minuto do agendamento semanal é por repositório, para os agendamentos não
-#   chegarem juntos à fila; troque se coincidir com outro.
 name: Test
 
 on:
@@ -29,7 +12,7 @@ on:
     branches: [main]
     paths-ignore: ["*.md", "LICENSE"]
   schedule:
-    - cron: "23 6 * * 1"
+    - cron: "35 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -45,6 +28,4 @@ jobs:
     with:
       python-versions: '["3.12","3.13","3.14"]'
       extras: "analysis"
-      # Exceção temporária: piso das dependências ainda não medido neste pacote
-      piso: informative
-
+      pyright: blocking
