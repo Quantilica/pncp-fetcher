@@ -1,0 +1,56 @@
+# Contrato de colunas do dataset pncp/principal (EXEMPLO do molde: troque-o).
+# Lido por pncp_fetcher.lake.contrato(); descreve o CSV da fonte (ponto e vírgula,
+# UTF-8, datas DD/MM/AAAA, vírgula decimal) e o Parquet tipado que o conversor grava.
+#
+# Um contrato por dataset, com o mesmo nome do dataset_id. Cada [[coluna]] dá o nome no
+# lake (snake_case, descritivo, em português), o nome na fonte, o tipo e a descrição.
+# A partição (ano) vem do nome do arquivo e não é coluna do Parquet.
+
+[dataset]
+id = "principal"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_item"
+nome_na_fonte = ["CodigoItem"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código do item, como a fonte o publica; texto, com os zeros à esquerda."
+
+[[coluna]]
+nome = "nome_item"
+nome_na_fonte = ["NomeItem"]
+tipo = "string"
+descricao = "Nome do item."
+
+[[coluna]]
+nome = "data_registro"
+nome_na_fonte = ["DataRegistro"]
+tipo = "date"
+formato = "dmy"
+descricao = "Data em que o item foi registrado."
+
+[[coluna]]
+nome = "valor_item"
+nome_na_fonte = ["Valor"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$"
+descricao = "Valor do item, em reais, com duas casas decimais; vazio quando a fonte não informa."
+
+[[coluna]]
+nome = "quantidade_item"
+nome_na_fonte = ["Quantidade"]
+tipo = "int32"
+unidade = "unidade"
+descricao = "Quantidade de unidades do item."
+
+[[coluna]]
+nome = "e_ativo"
+nome_na_fonte = ["Ativo"]
+tipo = "bool"
+verdadeiro = ["Sim"]
+falso = ["Não"]
+descricao = "Verdadeiro quando o item está ativo (Sim na fonte) e falso quando não está (Não)."

@@ -1,0 +1,4 @@
+CodigoItem;NomeItem;DataRegistro;Valor;Quantidade;Ativo
+00123;Item de exemplo A;31/01/2026;1234,56;10;Sim
+00456;Item de exemplo B;28/02/2026;78,90;0;Não
+00789;Item de exemplo C;31/03/2026;;5;Sim

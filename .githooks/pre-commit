@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Formata e verifica os arquivos Python staged com `ruff check --fix` e `ruff format` antes do commit.
+#
+# Instalação (uma vez por clone):
+#   git config core.hooksPath .githooks
+#
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.py')
+
+if [ "${#files[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+# Usa um ruff que já existe, sem `uv run`: num worktree o `uv run` cria `.venv` e `uv.lock` a cada
+# commit, e no checkout de um membro do workspace ele regrava o `uv.lock` da raiz.
+# Ordem: `.venv` do próprio clone, `.venv` da raiz do workspace, PATH; sem nenhum, `uvx ruff`.
+achar_ruff() {
+    local comum raiz
+    if [ -x .venv/bin/ruff ]; then
+        RUFF=(.venv/bin/ruff)
+        return
+    fi
+    comum="$(git rev-parse --path-format=absolute --git-common-dir)"
+    raiz="$(dirname "$(dirname "$comum")")"
+    if [ -x "$raiz/.venv/bin/ruff" ]; then
+        RUFF=("$raiz/.venv/bin/ruff")
+    elif command -v ruff >/dev/null 2>&1; then
+        RUFF=(ruff)
+    else
+        RUFF=(uvx ruff)
+    fi
+}
+achar_ruff
+
+if ! "${RUFF[@]}" check --no-cache --fix "${files[@]}"; then
+    echo "pre-commit: ruff check falhou — commit abortado." >&2
+    exit 1
+fi
+
+if ! "${RUFF[@]}" format --no-cache "${files[@]}"; then
+    echo "pre-commit: ruff format falhou — commit abortado." >&2
+    exit 1
+fi
+
+git add -- "${files[@]}"

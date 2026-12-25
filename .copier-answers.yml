@@ -1,0 +1,20 @@
+_commit: v0.3.1-7-g9dd5a91
+_src_path: https://github.com/Quantilica/fetcher-template.git
+author_email: daniel@dkko.me
+author_name: Komesu, D.K.
+cadencia: daily
+description: 'Coletor e conversor Lake Hive dos dados abertos do PNCP (Portal Nacional
+  de Contratações Públicas): contratações e contratos'
+domain: fiscal
+dominio: fiscal
+has_lake: true
+homepage: https://pncp.gov.br/
+licenca: Sem licença declarada; dados públicos pela Lei 12.527/2011 (LAI) e Decreto
+  8.777/2016
+orgao: Ministério da Gestão e da Inovação em Serviços Públicos (MGI), Portal Nacional
+  de Contratações Públicas (PNCP)
+package_name: pncp-fetcher
+package_slug: pncp_fetcher
+protocol: http
+source_id: pncp
+source_name: Portal Nacional de Contratações Públicas
