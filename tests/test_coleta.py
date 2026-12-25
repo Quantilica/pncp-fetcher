@@ -201,3 +201,22 @@ def test_parada_antes_da_requisicao_deixa_o_estado_para_a_retomada(
         )
 
     assert len(list(estado.glob("*.json"))) == 2
+
+
+def test_pagina_velha_demais_nao_vale_para_a_coleta_de_outro_dia(
+    fake: FakePncp, api: PncpApi, tmp_path: Path
+) -> None:
+    _poe_contratacoes(fake, {6: 120})
+    estado = pasta_de_estado(tmp_path, "contratacoes", DIA)
+    fake.cai_apos = 2
+    with pytest.raises(FetchError):
+        coletar_janela(api, CONTRATACOES, DIA, (6,), estado=estado, agora=DEPOIS)
+    fake.cai_apos = None
+    fake.requisicoes.clear()
+    dois_dias_depois = lambda: DEPOIS() + dt.timedelta(days=2)  # noqa: E731
+
+    janela = coletar_janela(
+        api, CONTRATACOES, DIA, (6,), estado=estado, agora=dois_dias_depois
+    )
+
+    assert janela.paginas_reaproveitadas == 0 and fake.paginas_pedidas() == 3

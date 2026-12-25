@@ -38,6 +38,8 @@ from .storage import DataRepository
 
 __all__ = ["JANELA_VERIFICACAO", "PncpFetcherApp", "app", "fetcher"]
 
+_DEFAULT_OUTPUT = Path("/data/pncp")
+
 JANELA_VERIFICACAO = dt.timedelta(hours=20)
 """Uma janela conferida depois de fechar há menos que isto não é pedida de novo (uma
 coleta por dia é o ritmo da fonte)."""
@@ -336,6 +338,7 @@ fetcher = PncpFetcherApp(
     aliases_dict={alias: [canon] for alias, canon in GROUP_ALIASES.items()},
     list_datasets=list_datasets,
     path_builder=path_builder,
+    default_output=_DEFAULT_OUTPUT,
     client=pncp_client(),
     freshness_policy=FreshnessPolicy.REMOTE_ONLY,
     default_modified_source="coleta",
@@ -417,7 +420,7 @@ def backfill(
         level=logging.DEBUG if verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    saida = output or fetcher.default_output
+    saida = output or _DEFAULT_OUTPUT
     primeiro = _data(desde, INICIO, "--desde")
     ultimo = _data(ate, ate_ontem(), "--ate")
     nomes = dataset or [f.dataset_id for f in FAMILIAS]

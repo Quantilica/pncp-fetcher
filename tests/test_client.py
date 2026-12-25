@@ -27,7 +27,7 @@ CONTRATOS = familia_de("contratos")
 def test_politica_do_host_usa_so_o_que_o_core_oferece() -> None:
     politica = host_policy()
 
-    assert politica.min_interval == 2.0  # espaçamento por token bucket
+    assert politica.min_interval == 3.0  # espaçamento por token bucket
     assert politica.burst == 1
     assert politica.max_concurrency == 1  # uma requisição em voo
     assert politica.backoff_base == PAUSA_429 == 60.0  # pausa do host no 429

@@ -11,7 +11,9 @@ Duas regras mantêm o checkpoint honesto:
 
 * só vale a página lida depois que o dia terminou (``coletado_em`` maior ou igual à
   meia-noite seguinte, em Brasília): uma página lida com o dia aberto não mostra o que
-  ainda ia entrar na janela, e a pasta de estado dela é descartada;
+  ainda ia entrar na janela, e a pasta de estado dela é descartada. Uma página com mais
+  de 12 h também não vale (a janela pode ter mudado e a coleta de outro dia não se
+  mistura com a anterior);
 * a janela só é dada como completa quando os registros distintos lidos somam o
   ``totalRegistros`` que a API declarou na primeira página de cada modalidade. Se a
   janela mudou durante a leitura (o que só acontece com o dia aberto, ou com uma
@@ -41,6 +43,10 @@ from .constants import Familia, fim_do_dia
 __all__ = ["Janela", "coletar_janela", "limpar_estado", "pasta_de_estado"]
 
 logger = logging.getLogger(__name__)
+
+VALIDADE_DA_PARTE = dt.timedelta(hours=12)
+"""Uma página guardada há mais que isto não é reaproveitada: a janela pode ter mudado
+(atualização atrasada) e uma coleta nova de outro dia não deve misturar páginas."""
 
 ESTADO = ".coleta"
 """Pasta (oculta) do checkpoint dentro da saída; o conversor a ignora."""
@@ -83,14 +89,21 @@ def _nome_da_parte(modalidade: int | None, pagina: int) -> str:
     return f"m{0 if modalidade is None else modalidade:02d}-p{pagina:05d}.json"
 
 
-def _ler_parte(path: Path, fim: dt.datetime) -> dict[str, Any] | None:
-    """A parte gravada, ou ``None`` se não existe, está quebrada ou é do dia aberto."""
+def _ler_parte(
+    path: Path, fim: dt.datetime, agora: dt.datetime
+) -> dict[str, Any] | None:
+    """A parte gravada, ou ``None`` se não existe, está quebrada, é do dia aberto ou
+    é velha demais (:data:`VALIDADE_DA_PARTE`)."""
     try:
         parte = json.loads(path.read_text(encoding="utf-8"))
         coletado = dt.datetime.fromisoformat(str(parte["coletado_em"]))
         if coletado.tzinfo is None:
             coletado = coletado.replace(tzinfo=dt.UTC)
-        ok = isinstance(parte["registros"], list) and coletado >= fim
+        ok = (
+            isinstance(parte["registros"], list)
+            and coletado >= fim
+            and agora - coletado < VALIDADE_DA_PARTE
+        )
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return parte if ok else None
@@ -135,7 +148,7 @@ def coletar_janela(
     if estado is not None and estado.is_dir():
         # parte lida com o dia aberto não conta: recomeça o dia
         partes = sorted(estado.glob("m*-p*.json"))
-        if any(_ler_parte(p, fim) is None for p in partes):
+        if any(_ler_parte(p, fim, agora()) is None for p in partes):
             limpar_estado(estado)
     janela = Janela()
     brutos: list[dict[str, Any]] = []
@@ -145,7 +158,7 @@ def coletar_janela(
         lidos = 0
         for numero in range(1, MAX_PAGINAS + 1):
             parte = (
-                _ler_parte(estado / _nome_da_parte(modalidade, numero), fim)
+                _ler_parte(estado / _nome_da_parte(modalidade, numero), fim, agora())
                 if estado is not None
                 else None
             )

@@ -69,7 +69,9 @@ dev = [
     "ruff>=0.9.0",
     "pytest>=8.0.0",
     "pytest-cov>=7.1",
-    "quantilica-cli>=0.22.0",
+    # 0.34.0: FetcherApp(default_modified_source=...), que o plugin usa para dizer que a
+    # API não informa data de origem (o carimbo do bruto é o dia da coleta).
+    "quantilica-cli>=0.34.0",
     # Extra `docs` do core: PyYAML para o teste de docs do kit (tests/test_kit.py) e para o
     # `quantilica docs schema|update|check`.
     "quantilica-core[docs]>=0.40.0",

@@ -62,9 +62,9 @@ MODALIDADES: tuple[int, ...] = tuple(range(1, 16))
 e 15 (chamada pública), que a sondagem de 25/12/2026 achou com dados e o plano não
 listava. 0, 16, 17, 20 e 99 responderam ``204``."""
 
-INTERVALO_PADRAO = 2.0
+INTERVALO_PADRAO = 3.0
 """Segundos entre requisições ao host (token bucket com ``burst=1``)."""
-REVISAR_PADRAO = 2
+REVISAR_PADRAO = 1
 """Quantas vezes, depois da primeira coleta, uma janela diária é conferida de novo."""
 JANELA_PADRAO = 7
 """Quantos dias fechados, até ontem, o ``sync`` padrão percorre."""

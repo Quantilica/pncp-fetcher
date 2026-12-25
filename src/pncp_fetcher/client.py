@@ -2,7 +2,8 @@
 
 O host não declara limite de taxa nem manda ``Retry-After``: a sondagem de 25/12/2026
 mediu um 429 (corpo HTML, "Limite de Requisições Excedido") depois de poucas dezenas de
-requisições a menos de 2 s uma da outra, e a liberação veio em cerca de 100 s. A
+requisições a 2 s uma da outra (4 vezes em 219 requisições, cada uma liberada por
+uma pausa de 60 s; a 3 s, 0 em 199 e 0 em 77), e a liberação veio em cerca de 100 s. A
 política do host usa só o que o ``quantilica-core`` 0.40.1 já oferece para o 429,
 sem o disjuntor (``breaker_threshold`` fica em zero):
 

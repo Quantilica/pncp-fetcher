@@ -120,15 +120,15 @@ def test_check_nao_faz_requisicao(
 def test_segunda_execucao_no_mesmo_dia_nao_pede_nada(
     fake: FakePncp, app: PncpFetcherApp, tmp_path: Path
 ) -> None:
-    poe(fake, "2026-12-23")
-    primeira = app.download_entry(janela("2026-12-23"), tmp_path)
+    poe(fake, "2026-12-24")
+    primeira = app.download_entry(janela("2026-12-24"), tmp_path)
     pedidas = fake.paginas_pedidas()
 
-    segunda = app.download_entry(janela("2026-12-23"), tmp_path)
+    segunda = app.download_entry(janela("2026-12-24"), tmp_path)
 
     assert segunda == primeira and fake.paginas_pedidas() == pedidas
     assert (
-        app.download_skip_reason(janela("2026-12-23"), segunda)
+        app.download_skip_reason(janela("2026-12-24"), segunda)
         == "verificado-recentemente"
     )
 
@@ -150,17 +150,17 @@ def test_revisita_sem_mudanca_nao_cria_versao_nem_rebaixa(
     assert verificado_em(manifest) == dt.datetime(2026, 12, 25, 7, tzinfo=dt.UTC)
 
 
-def test_janela_fecha_depois_das_revisitas_e_nao_e_rebaixada(
+def test_janela_fecha_depois_da_revisita_e_nao_e_rebaixada(
     fake: FakePncp, app: PncpFetcherApp, relogio: Relogio, tmp_path: Path
 ) -> None:
     poe(fake, "2026-12-23")
-    for dia in ("2026-12-24", "2026-12-25", "2026-12-26"):  # D+1, D+2 e D+3
+    for dia in ("2026-12-24", "2026-12-25"):  # D+1 (a primeira) e D+2 (a revisita)
         relogio.ir_para(dia)
         app.download_entry(janela("2026-12-23"), tmp_path)
     pedidas = fake.paginas_pedidas()
-    assert pedidas == 3
+    assert pedidas == 2
 
-    for dia in ("2026-12-27", "2026-12-30", "2027-02-01"):
+    for dia in ("2026-12-26", "2026-12-30", "2027-02-01"):
         relogio.ir_para(dia)
         caminho = app.download_entry(janela("2026-12-23"), tmp_path)
         assert app.download_skip_reason(janela("2026-12-23"), caminho) == "dia-fechado"
@@ -168,6 +168,27 @@ def test_janela_fecha_depois_das_revisitas_e_nao_e_rebaixada(
     assert fake.paginas_pedidas() == pedidas  # nunca mais pedida
     item = app.check_entry(janela("2026-12-23"), tmp_path)
     assert (item.action, item.reason) == ("skip-up-to-date", "dia-fechado")
+
+
+def test_mais_dias_de_revisita_por_variavel(
+    fake: FakePncp,
+    app: PncpFetcherApp,
+    relogio: Relogio,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PNCP_REVISAR_DIAS", "2")
+    poe(fake, "2026-12-23")
+    for dia in ("2026-12-24", "2026-12-25"):
+        relogio.ir_para(dia)
+        app.download_entry(janela("2026-12-23"), tmp_path)
+    assert app.check_entry(janela("2026-12-23"), tmp_path).reason != "dia-fechado"
+
+    relogio.ir_para("2026-12-26")
+    app.download_entry(janela("2026-12-23"), tmp_path)
+
+    assert app.check_entry(janela("2026-12-23"), tmp_path).reason == "dia-fechado"
+    assert fake.paginas_pedidas() == 3
 
 
 def test_dias_de_revisita_configuravel(
@@ -478,3 +499,36 @@ def test_backfill_recusa_data_mal_escrita(app: PncpFetcherApp, tmp_path: Path) -
     )
 
     assert r.exit_code != 0
+
+
+def test_check_pela_cli_mostra_o_plano_sem_requisicao(
+    fake: FakePncp,
+    app: PncpFetcherApp,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(catalog, "ate_ontem", lambda: dt.date(2026, 12, 24))
+    monkeypatch.setenv("PNCP_JANELA_DIAS", "2")
+
+    r = CliRunner().invoke(app.app, ["check", "contratos", "-o", str(tmp_path / "raw")])
+
+    assert r.exit_code == 0, r.output
+    assert "contratos_2026-12-24" in r.output and "contratos_2026-12-23" in r.output
+    assert "contratos_2026-12-22" not in r.output  # fora da janela do sync
+    assert fake.paginas_pedidas() == 0
+
+
+def test_parada_por_sinal_e_por_prazo() -> None:
+    import time
+
+    from pncp_fetcher.plugin import Interrompido, Parada
+
+    livre = Parada()
+    livre.conferir()  # sem sinal nem prazo: não para
+    por_sinal = Parada()
+    por_sinal._tratar(15, None)
+    with pytest.raises(Interrompido, match="sinal 15"):
+        por_sinal.conferir()
+    vencida = Parada(time.monotonic() - 1)
+    with pytest.raises(Interrompido, match="prazo"):
+        vencida.conferir()
