@@ -532,3 +532,55 @@ def test_parada_por_sinal_e_por_prazo() -> None:
     vencida = Parada(time.monotonic() - 1)
     with pytest.raises(Interrompido, match="prazo"):
         vencida.conferir()
+
+
+def _backfill_com_falhas(
+    fake: FakePncp, app: PncpFetcherApp, tmp_path: Path, dias_ruins: set[str]
+) -> tuple[int, Path]:
+    """Backfill de 15 a 20/12/2026 em que só ``dias_ruins`` (``AAAA-MM-DD``) falham."""
+    todos = [f"2026-12-{d}" for d in range(15, 21)]
+    for dia in todos:
+        poe(fake, dia, 2)
+    fake.dias_com_erro = {d.replace("-", "") for d in dias_ruins}
+    saida = tmp_path / "raw"
+    args = ["backfill", "contratos", "-o", str(saida)]
+    r = CliRunner().invoke(app.app, [*args, "--desde", todos[0], "--ate", todos[-1]])
+    return r.exit_code, saida
+
+
+def test_backfill_continua_quando_as_falhas_nao_sao_seguidas(
+    fake: FakePncp, app: PncpFetcherApp, tmp_path: Path
+) -> None:
+    # três falhas ao todo (15, 17 e 19), mas nunca duas em seguida: o dia 20 é coletado
+    codigo, saida = _backfill_com_falhas(
+        fake, app, tmp_path, {"2026-12-15", "2026-12-17", "2026-12-19"}
+    )
+
+    assert codigo == 1  # houve janela com falha
+    assert [bool(versoes(saida, f"2026-12-{d}")) for d in range(15, 21)] == [
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+    ]
+
+
+def test_backfill_para_depois_de_tres_falhas_seguidas(
+    fake: FakePncp, app: PncpFetcherApp, tmp_path: Path
+) -> None:
+    codigo, saida = _backfill_com_falhas(
+        fake, app, tmp_path, {"2026-12-16", "2026-12-17", "2026-12-18"}
+    )
+
+    assert codigo == 1
+    assert [bool(versoes(saida, f"2026-12-{d}")) for d in range(15, 21)] == [
+        True,
+        False,
+        False,
+        False,
+        False,  # 19 não foi tentada
+        False,  # nem a 20
+    ]
+    assert "20261219" not in {r["dataInicial"] for r in fake.requisicoes}

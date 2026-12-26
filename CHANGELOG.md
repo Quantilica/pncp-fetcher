@@ -9,6 +9,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Corrigido
 - Janela já coletada vale como pronta pelo manifesto (`.manifest.json`) mesmo sem o arquivo de dados no disco (apagado depois de enviado a outro armazenamento): o `sync` deixa de baixar de novo as janelas dos últimos dias a cada execução e o `backfill` relançado não refaz as janelas já coletadas. As regras são as de antes (`completa`, conferência, janela fechada, `PNCP_REVISAR_DIAS`); manifesto ilegível ou sem `completa` não vale. A conferência com o mesmo conteúdo anota a data no manifesto sem gravar versão nova, e uma coleta nova não reaproveita o nome de uma versão que só tem manifesto. O `convert` e o inventário continuam lendo só arquivos de dados.
+- O `backfill` para depois de três janelas com falha **seguidas**, como a mensagem já dizia: o contador contava as falhas do total e passa a ser zerado a cada janela coletada. O resumo continua listando todas as janelas com falha.
 
 ## [0.1.0] - 2026-12-25
 

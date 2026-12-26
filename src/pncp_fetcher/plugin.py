@@ -438,7 +438,7 @@ def backfill(
     )
     fetcher.parada = parada
     antigos = parada.instalar()
-    feitas = puladas = 0
+    feitas = puladas = seguidas = 0
     falhas: list[tuple[str, str]] = []
     try:
         for nome in nomes:
@@ -453,13 +453,15 @@ def backfill(
                 try:
                     fetcher.download_entry(e, saida)
                     feitas += 1
+                    seguidas = 0
                     console.print(f"{e['id']}: ok")
                 except Interrompido:
                     raise
                 except FetchError as exc:
                     falhas.append((str(e["id"]), str(exc)))
+                    seguidas += 1
                     console.print(f"[red]{e['id']}:[/red] {exc}")
-                    if len(falhas) >= 3:
+                    if seguidas >= 3:
                         raise Interrompido("três janelas seguidas com falha") from None
     except Interrompido as exc:
         console.print(f"[yellow]Parada:[/yellow] {exc}")
