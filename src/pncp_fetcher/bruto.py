@@ -35,16 +35,19 @@ from quantilica.core.manifests import (
     read_manifest_sidecar,
     write_manifest_sidecar,
 )
+from quantilica.core.sidecar import manifest_sidecar_path
 
 __all__ = [
     "CHAVE",
     "NORMALIZER",
     "Gravacao",
+    "VersaoColetada",
     "deduplicar",
     "gravar_versao",
     "ler_linhas",
     "serializar",
     "texto_da_linha",
+    "ultima_coleta",
     "ultima_versao",
     "verificado_em",
 ]
@@ -55,6 +58,8 @@ NORMALIZER = "pncp-linhas-v1"
 CHAVE = "numeroControlePNCP"
 """Campo que identifica um registro (nas duas famílias)."""
 ATUALIZACAO = "dataAtualizacaoGlobal"
+
+SUFIXO_MANIFESTO = ".manifest.json"
 
 _CARIMBO = re.compile(r"@(\d{8})(?:T(\d{6}))?")
 BLOCO = 20_000
@@ -156,6 +161,66 @@ def ultima_versao(diretorio: Path, nome: str) -> Path | None:
     return max(candidatos, key=_carimbo, default=None)
 
 
+@dataclass(frozen=True)
+class VersaoColetada:
+    """A coleta mais recente de uma janela, com o dado no disco ou só o manifesto.
+
+    Numa máquina que apaga o dado depois de enviá-lo ao armazenamento, o que resta de
+    uma coleta é o sidecar ``<nome>@<carimbo>.<ext>.manifest.json``: ele continua
+    provando que a janela foi lida e quando foi conferida.
+    """
+
+    path: Path
+    """Caminho do dado (existe só se ``no_disco``)."""
+    manifest: DownloadManifest | None
+    """O manifesto; ``None`` só para dado no disco sem sidecar legível."""
+    no_disco: bool
+    """Se o arquivo de dados existe. ``False``: só o sidecar ficou."""
+
+
+def _sidecar_orfao(path: Path, chave: str) -> tuple[Path, DownloadManifest] | None:
+    """O dado e o manifesto de um sidecar sem dado da chave lógica ``chave``.
+
+    Só vale como prova de coleta o sidecar legível e com ``completa`` no ``metadata``
+    (o campo que :mod:`pncp_fetcher.plugin` grava a cada coleta); outro JSON qualquer
+    com esse sufixo é ignorado.
+    """
+    if not path.name.endswith(SUFIXO_MANIFESTO) or path.name.startswith("."):
+        return None
+    alvo = path.with_name(path.name.removesuffix(SUFIXO_MANIFESTO))
+    if alvo.name.endswith(".tmp") or file_key(alvo.name) != chave or alvo.exists():
+        return None
+    manifest = read_manifest_sidecar(alvo)
+    if manifest is None or "completa" not in manifest.metadata:
+        return None
+    return alvo, manifest
+
+
+def ultima_coleta(diretorio: Path, nome: str) -> VersaoColetada | None:
+    """A coleta mais recente do arquivo lógico de ``nome``, mesmo sem o dado no disco.
+
+    Considera os arquivos de dados (como :func:`ultima_versao`) e também os sidecars
+    cujo dado não está mais lá; vence o de maior carimbo. Serve só para decidir o
+    frescor da janela (pular ou coletar) e para comparar o conteúdo novo com o vigente:
+    quem precisa **ler** o dado (o conversor do lake, o inventário) continua usando
+    :func:`ultima_versao` e os arquivos de dados.
+    """
+    if not diretorio.is_dir():
+        return None
+    chave = file_key(nome)
+    candidatos: list[VersaoColetada] = []
+    for p in diretorio.iterdir():
+        if not p.is_file() or p.name.startswith(".") or p.name.endswith(".tmp"):
+            continue
+        if p.name.endswith(SUFIXO_MANIFESTO):
+            orfao = _sidecar_orfao(p, chave)
+            if orfao is not None:
+                candidatos.append(VersaoColetada(orfao[0], orfao[1], False))
+        elif file_key(p.name) == chave:
+            candidatos.append(VersaoColetada(p, read_manifest_sidecar(p), True))
+    return max(candidatos, key=lambda c: _carimbo(c.path), default=None)
+
+
 def verificado_em(manifest: DownloadManifest) -> dt.datetime | None:
     """Quando o conteúdo do arquivo foi conferido pela última vez com a fonte."""
     datas: list[dt.datetime] = []
@@ -193,10 +258,12 @@ def gravar_versao(
 ) -> Gravacao:
     """Grava ``rows`` em ``destino`` (``nome@AAAAMMDD.jsonl.gz``) se o dado mudou.
 
-    ``destino`` já leva o carimbo do dia. Com versão anterior de mesmo conteúdo, nada
-    é gravado: o manifesto da anterior ganha ``verificado_em`` (e o ``metadata`` novo,
-    que descreve a mesma coleta) e ela é devolvida. Com conteúdo diferente e o mesmo
-    nome (segunda coleta do dia), o carimbo ganha a hora (``@AAAAMMDDTHHMMSS``).
+    ``destino`` já leva o carimbo do dia. A versão anterior é a coleta mais recente
+    (:func:`ultima_coleta`), mesmo que só o manifesto dela tenha ficado no disco. Com
+    versão anterior de mesmo conteúdo, nada é gravado: o manifesto da anterior ganha
+    ``verificado_em`` (e o ``metadata`` novo, que descreve a mesma coleta) e ela é
+    devolvida. Com conteúdo diferente e o mesmo nome (segunda coleta do dia, ou nome
+    que só o manifesto ocupa), o carimbo ganha a hora (``@AAAAMMDDTHHMMSS``).
     """
     agora = agora or dt.datetime.now(dt.UTC)
     textos = sorted(texto_da_linha(r) for r in rows)
@@ -206,16 +273,17 @@ def gravar_versao(
         digest = _gravar_comprimido(tmp, textos)
         textos.clear()
 
-        anterior = ultima_versao(destino.parent, destino.name)
-        if anterior is not None:
-            manifest = read_manifest_sidecar(anterior)
+        vigente = ultima_coleta(destino.parent, destino.name)
+        anterior = vigente.path if vigente is not None else None
+        if vigente is not None:
+            manifest = vigente.manifest
             anterior_digest = manifest.content_sha256 if manifest else None
-            if anterior_digest is None:
-                anterior_digest = _hash_do_arquivo(anterior)
+            if anterior_digest is None and vigente.no_disco:
+                anterior_digest = _hash_do_arquivo(vigente.path)
             if anterior_digest == digest:
                 if manifest is not None:
                     write_manifest_sidecar(
-                        anterior,
+                        vigente.path,
                         replace(
                             manifest,
                             content_sha256=digest,
@@ -228,10 +296,10 @@ def gravar_versao(
                             },
                         ),
                     )
-                return Gravacao("unchanged", anterior, quantas, digest)
+                return Gravacao("unchanged", vigente.path, quantas, digest)
 
         alvo = destino
-        if alvo.exists():
+        if alvo.exists() or manifest_sidecar_path(alvo).exists():
             stem, _, resto = alvo.name.partition("@")
             ext = resto.partition(".")[2]
             alvo = alvo.with_name(f"{stem}@{agora:%Y%m%dT%H%M%S}.{ext}")

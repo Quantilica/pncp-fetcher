@@ -20,7 +20,7 @@ from quantilica.core.manifests import read_manifest_sidecar
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
-from .bruto import gravar_versao, ultima_versao, verificado_em
+from .bruto import gravar_versao, ultima_coleta, verificado_em
 from .catalog import GROUP_ALIASES, GROUPS, dias, entrada, list_datasets
 from .client import PncpApi, pncp_client
 from .coleta import coletar_janela, limpar_estado, pasta_de_estado
@@ -104,6 +104,8 @@ class PncpFetcherApp(FetcherApp):
     requisição, e o ``download_entry`` coleta a janela do dia (com checkpoint por
     página) e só guarda versão nova quando o conteúdo mudou.
 
+    * A prova de que a janela foi coletada é o manifesto ao lado do dado; o dado pode
+      já ter sido apagado do disco (:func:`pncp_fetcher.bruto.ultima_coleta`).
     * Dia aberto (hoje) nunca é coletado pelo ``sync``.
     * Janela completa e conferida depois de ``revisar_dias`` dias além do fim do dia
       está **fechada** e não é rebaixada mais.
@@ -141,8 +143,10 @@ class PncpFetcherApp(FetcherApp):
         if agora < fim_do_dia(dia):
             return RAZAO_ABERTO
         modelo = self.path_builder(output_dir, entry, None)
-        versao = ultima_versao(modelo.parent, modelo.name)
-        manifest = read_manifest_sidecar(versao) if versao is not None else None
+        # O dado pode ter sido apagado depois de enviado ao armazenamento: o manifesto
+        # que ficou ao lado prova a coleta do mesmo jeito.
+        versao = ultima_coleta(modelo.parent, modelo.name)
+        manifest = versao.manifest if versao is not None else None
         conferido = verificado_em(manifest) if manifest is not None else None
         if manifest is None or conferido is None:
             return None
@@ -158,7 +162,7 @@ class PncpFetcherApp(FetcherApp):
         """Veredito sem requisição: pelo bruto local (ver a docstring da classe)."""
         eid = str(entry.get("id", "unknown"))
         local = self.path_builder(output_dir, entry, None)
-        existente = ultima_versao(local.parent, local.name)
+        existente = ultima_coleta(local.parent, local.name)
         razao_pular = self._razao_de_pular(entry, output_dir)
         if razao_pular:
             acao, razao = "skip-up-to-date", razao_pular
@@ -171,7 +175,7 @@ class PncpFetcherApp(FetcherApp):
             id=eid,
             url=str(entry["url"]),
             partition=f"{dia_da_entrada(entry):%Y-%m-%d}",
-            local_path=str(existente or local),
+            local_path=str(existente.path if existente else local),
             remote_etag=None,
             remote_last_modified=None,
             remote_size=None,
@@ -228,7 +232,8 @@ class PncpFetcherApp(FetcherApp):
             return destino
         dia = dia_da_entrada(entry)
         modelo = self.path_builder(output_dir, entry, None)
-        anterior = ultima_versao(modelo.parent, modelo.name)
+        vigente = ultima_coleta(modelo.parent, modelo.name)
+        anterior = vigente.path if vigente is not None else None
         if not force:
             razao = self._razao_de_pular(entry, output_dir)
             if razao:
