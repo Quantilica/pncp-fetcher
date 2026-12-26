@@ -443,6 +443,7 @@ def backfill(
     try:
         for nome in nomes:
             familia = familia_de(nome)
+            seguidas = 0  # cada dataset recomeça a contagem
             for dia in dias(primeiro, ultimo):
                 parada.conferir()
                 e = entrada(familia, dia, baixa=True).to_dict()

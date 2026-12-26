@@ -584,3 +584,49 @@ def test_backfill_para_depois_de_tres_falhas_seguidas(
         False,  # nem a 20
     ]
     assert "20261219" not in {r["dataInicial"] for r in fake.requisicoes}
+
+
+def test_janela_pulada_como_ja_pronta_nao_zera_as_falhas_seguidas(
+    fake: FakePncp, app: PncpFetcherApp, tmp_path: Path
+) -> None:
+    saida = tmp_path / "raw"
+    poe(fake, "2026-12-17", 2)
+    app.download_entry(janela("2026-12-17"), saida)  # a 17 já está pronta e fechada
+    for dia in ("2026-12-15", "2026-12-16", "2026-12-18", "2026-12-19"):
+        poe(fake, dia, 2)
+    fake.dias_com_erro = {"20261215", "20261216", "20261218"}
+    fake.requisicoes.clear()
+
+    r = CliRunner().invoke(
+        app.app,
+        ["backfill", "contratos", "-o", str(saida)]
+        + ["--desde", "2026-12-15", "--ate", "2026-12-19"],
+    )
+
+    # falhas na 15, 16 e 18, com a 17 (pulada) no meio: três seguidas, e a 19 fica
+    assert r.exit_code == 1, r.output
+    assert "20261219" not in {q["dataInicial"] for q in fake.requisicoes}
+    assert versoes(saida, "2026-12-19") == []
+
+
+def test_contador_de_falhas_seguidas_zera_a_cada_dataset(
+    fake: FakePncp, app: PncpFetcherApp, tmp_path: Path
+) -> None:
+    saida = tmp_path / "raw"
+    for dia in ("2026-12-18", "2026-12-19", "2026-12-20"):
+        poe(fake, dia, 2)
+    # duas falhas no fim de contratacoes e uma no começo de contratos
+    fake.dias_com_erro = {
+        ("contratacoes/atualizacao", "20261219"),
+        ("contratacoes/atualizacao", "20261220"),
+        ("contratos/atualizacao", "20261218"),
+    }
+
+    r = CliRunner().invoke(
+        app.app,
+        ["backfill", "contratacoes", "contratos", "-o", str(saida)]
+        + ["--desde", "2026-12-18", "--ate", "2026-12-20"],
+    )
+
+    assert r.exit_code == 1, r.output
+    assert versoes(saida, "2026-12-19") != [] and versoes(saida, "2026-12-20") != []

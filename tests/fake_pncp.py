@@ -172,8 +172,8 @@ class FakePncp:
         self.cai_apos: int | None = None
         """Depois de tantas requisições normais, responde 500 a todas."""
         self.normais = 0
-        self.dias_com_erro: set[str] = set()
-        """Dias (``AAAAMMDD``) cuja consulta responde sempre 500."""
+        self.dias_com_erro: set[str | tuple[str, str]] = set()
+        """Dias (``AAAAMMDD``) ou pares ``(endpoint, dia)`` que respondem sempre 500."""
         self._servidor: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -268,7 +268,10 @@ class FakePncp:
                 h, status, corpo, cab, "text/html" if status == 429 else "text/plain"
             )
             return
-        if q.get("dataInicial") in self.dias_com_erro:
+        dia_pedido = q.get("dataInicial", "")
+        if dia_pedido in self.dias_com_erro or (
+            (endpoint, dia_pedido) in self.dias_com_erro
+        ):
             self._responder(h, 500, "erro interno", tipo="text/plain")
             return
         if self.cai_apos is not None and self.normais >= self.cai_apos:
