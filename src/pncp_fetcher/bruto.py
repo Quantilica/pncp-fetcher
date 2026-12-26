@@ -37,6 +37,8 @@ from quantilica.core.manifests import (
 )
 from quantilica.core.sidecar import manifest_sidecar_path
 
+from .constants import BRT
+
 __all__ = [
     "CHAVE",
     "NORMALIZER",
@@ -263,7 +265,8 @@ def gravar_versao(
     versão anterior de mesmo conteúdo, nada é gravado: o manifesto da anterior ganha
     ``verificado_em`` (e o ``metadata`` novo, que descreve a mesma coleta) e ela é
     devolvida. Com conteúdo diferente e o mesmo nome (segunda coleta do dia, ou nome
-    que só o manifesto ocupa), o carimbo ganha a hora (``@AAAAMMDDTHHMMSS``).
+    que só o manifesto ocupa), o carimbo ganha a hora de Brasília
+    (``@AAAAMMDDTHHMMSS``, com o dia do ``destino``).
     """
     agora = agora or dt.datetime.now(dt.UTC)
     textos = sorted(texto_da_linha(r) for r in rows)
@@ -300,9 +303,13 @@ def gravar_versao(
 
         alvo = destino
         if alvo.exists() or manifest_sidecar_path(alvo).exists():
+            # O dia é o do próprio destino (o do carimbo, em Brasília) e a hora é a de
+            # Brasília: com a hora em UTC, uma coleta depois das 21 h daria um carimbo
+            # do dia seguinte e passaria à frente da coleta de verdade desse dia.
             stem, _, resto = alvo.name.partition("@")
-            ext = resto.partition(".")[2]
-            alvo = alvo.with_name(f"{stem}@{agora:%Y%m%dT%H%M%S}.{ext}")
+            dia, _, ext = resto.partition(".")
+            hora = agora.astimezone(BRT)
+            alvo = alvo.with_name(f"{stem}@{dia[:8]}T{hora:%H%M%S}.{ext}")
         os.replace(tmp, alvo)
     finally:
         tmp.unlink(missing_ok=True)

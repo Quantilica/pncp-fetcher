@@ -371,3 +371,62 @@ def test_lake_e_inventario_ignoram_sidecar_sem_dado(
     assert [p.path.name for p in inventario] == []
     resultado = lake.converter.convert(tmp_path, tmp_path / "lake")
     assert resultado.converted == 0
+
+
+# -- carimbo com hora: dia do destino, hora de Brasília ------------------------------
+
+
+def test_carimbo_com_hora_usa_o_dia_do_destino_e_a_hora_de_brasilia(
+    tmp_path: Path,
+) -> None:
+    pasta = tmp_path / "contratos"
+    pasta.mkdir()
+    # 26/12 09:00 em Brasília: a coleta do dia, depois enviada e apagada
+    a = pasta / f"contratos_{DIA}@20261226.jsonl.gz"
+    _gravar(a, DIA, 2, dt.datetime(2026, 12, 26, 12, tzinfo=dt.UTC))
+    a.unlink()
+    # 26/12 22:30 em Brasília (27/12 01:30 UTC), conteúdo novo: o dia do destino é 26
+    b = _gravar_e_devolver(
+        pasta / a.name, 3, dt.datetime(2026, 12, 27, 1, 30, tzinfo=dt.UTC)
+    )
+    assert b.name == f"contratos_{DIA}@20261226T223000.jsonl.gz"
+    b.unlink()
+    # 27/12 10:00 em Brasília, conteúdo novo: o nome do dia seguinte
+    c = _gravar_e_devolver(
+        pasta / f"contratos_{DIA}@20261227.jsonl.gz",
+        4,
+        dt.datetime(2026, 12, 27, 13, tzinfo=dt.UTC),
+    )
+
+    coleta = ultima_coleta(pasta, a.name)
+
+    assert coleta is not None and coleta.path == c
+    assert coleta.manifest is not None and coleta.manifest.metadata["linhas"] == 4
+
+
+def test_carimbo_do_dia_ordena_antes_do_com_hora_e_o_dia_seguinte_depois(
+    tmp_path: Path,
+) -> None:
+    from pncp_fetcher.bruto import _carimbo
+
+    base = Path(f"contratos_{DIA}")
+    ordem = [
+        base.with_name(f"{base.name}@20261226.jsonl.gz"),
+        base.with_name(f"{base.name}@20261226T013000.jsonl.gz"),
+        base.with_name(f"{base.name}@20261226T223000.jsonl.gz"),
+        base.with_name(f"{base.name}@20261227.jsonl.gz"),
+    ]
+    assert sorted(ordem, key=_carimbo) == ordem
+
+
+def _gravar_e_devolver(destino: Path, n: int, agora: dt.datetime) -> Path:
+    return gravar_versao(
+        destino,
+        [contrato(i, DIA) for i in range(1, n + 1)],
+        dataset_id="contratos",
+        url="https://exemplo.invalid/",
+        source_id="pncp",
+        producer="teste",
+        metadata={"completa": True},
+        agora=agora,
+    ).path
