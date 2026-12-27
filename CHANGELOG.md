@@ -5,7 +5,7 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.1.1] - 2026-12-26
 
 ### Corrigido
 - Janela já coletada vale como pronta pelo manifesto (`.manifest.json`) mesmo sem o arquivo de dados no disco (apagado depois de enviado a outro armazenamento): o `sync` deixa de baixar de novo as janelas dos últimos dias a cada execução e o `backfill` relançado não refaz as janelas já coletadas. As regras são as de antes (`completa`, conferência, janela fechada, `PNCP_REVISAR_DIAS`); manifesto ilegível ou sem `completa` não vale. A conferência com o mesmo conteúdo anota a data no manifesto sem gravar versão nova, e uma coleta nova não reaproveita o nome de uma versão que só tem manifesto. O `convert` e o inventário continuam lendo só arquivos de dados. A anotação de `verificado_em` num manifesto cujo dado já saiu do disco é local: a cópia já enviada ao armazenamento guarda a data da primeira coleta.
