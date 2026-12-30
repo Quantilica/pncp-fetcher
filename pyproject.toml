@@ -1,6 +1,6 @@
 [project]
 name = "pncp-fetcher"
-version = "0.1.1"
+version = "0.1.2"
 description = "Coletor e conversor Lake Hive dos dados abertos do PNCP (Portal Nacional de Contratações Públicas): contratações e contratos"
 readme = "README.md"
 authors = [
