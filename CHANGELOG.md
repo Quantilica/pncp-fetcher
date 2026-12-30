@@ -5,6 +5,11 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Corrigido
+- `quantilica pncp check` volta a funcionar com o `quantilica-cli` 0.38.1 em diante: a opção nova que o `check` passa ao montar o catálogo derrubava o comando com `TypeError`. O `sync` não era afetado.
+
 ## [0.1.1] - 2026-12-26
 
 ### Corrigido

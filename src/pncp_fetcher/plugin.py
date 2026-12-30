@@ -188,15 +188,17 @@ class PncpFetcherApp(FetcherApp):
     # -- sync ----------------------------------------------------------------
 
     def _list_catalog(
-        self, target_groups: list[str]
+        self, target_groups: list[str], **opcoes: Any
     ) -> tuple[list[dict[str, Any]], list[str]]:
         """As janelas do ``sync`` e do ``check``: só as marcadas com ``download``.
 
         O ``list`` mostra o catálogo inteiro (1.450 dias por dataset); o ``sync`` e o
         ``check`` só tratam os últimos ``PNCP_JANELA_DIAS``, para que o resumo e o plano
         de uma execução diária não levem mais de mil entradas que nunca baixam.
+        ``opcoes`` segue para a base: o ``check`` do ``quantilica-cli`` 0.38.1 em diante
+        passa ``tolerant``, que as versões anteriores não têm.
         """
-        entradas, vazios = super()._list_catalog(target_groups)
+        entradas, vazios = super()._list_catalog(target_groups, **opcoes)
         return [e for e in entradas if e.get("download", True)], vazios
 
     def download_datasets(
